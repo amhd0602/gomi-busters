@@ -1752,17 +1752,25 @@
         document.getElementById("detail"),
       ].filter(Boolean));
 
-      document.querySelectorAll("main, [data-view], [data-page]").forEach((sec) => {
-        if (sec === panel || sec.contains(panel)) return;
+      document.querySelectorAll("main, [data-view], [data-page], section").forEach((sec) => {
+        if (sec === panel || sec.contains(panel) || sec.closest("header, nav")) return;
+        if (!sec.matches("main, [data-view], [data-page]") && !sec.querySelector("#viewer-map, #list, #detail, [data-report-form], form")) return;
         const label = (sec.id || sec.dataset.view || sec.dataset.page || "").toLowerCase();
         if (label.includes("settings")) {
           sec.style.display = isSettings ? "" : "none";
         } else if (isSettings) {
-          sec.dataset.gbPrevDisplay = sec.style.display;
+          if (!("gbPrevDisplay" in sec.dataset)) {
+            sec.dataset.gbPrevDisplay = sec.style.display || "";
+          }
           sec.style.display = "none";
-        } else if ("gbPrevDisplay" in sec.dataset) {
-          sec.style.display = sec.dataset.gbPrevDisplay;
-          delete sec.dataset.gbPrevDisplay;
+        } else {
+          if ("gbPrevDisplay" in sec.dataset) {
+            const prev = sec.dataset.gbPrevDisplay;
+            delete sec.dataset.gbPrevDisplay;
+            sec.style.display = prev === "none" ? "" : prev;
+          } else if (sec.style.display === "none") {
+            sec.style.display = "";
+          }
         }
       });
 
@@ -1785,7 +1793,21 @@
     settingsBtn.addEventListener("click", () => setActiveTab("settings"));
     navSiblings.forEach((btn) => {
       if (btn === settingsBtn) return;
-      btn.addEventListener("click", () => { document.body.classList.remove("gb-mode-settings"); panel.classList.remove("is-active"); settingsBtn.classList.remove("active"); settingsBtn.setAttribute("aria-selected", "false"); setActiveTab("other"); });
+      btn.addEventListener("click", () => {
+          document.body.classList.remove("gb-mode-settings");
+          panel.classList.remove("is-active");
+          settingsBtn.classList.remove("active");
+          settingsBtn.setAttribute("aria-selected", "false");
+          setActiveTab("other");
+          requestAnimationFrame(() => {
+            document.querySelectorAll("main, [data-view], [data-page]").forEach((sec) => {
+              if (sec === panel || sec.contains(panel)) return;
+              if (sec.style.display === "none" && !sec.matches("[hidden], .is-hidden, .hidden")) {
+                sec.style.display = "";
+              }
+            });
+          });
+        });
     });
   }
 

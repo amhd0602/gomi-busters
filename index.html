@@ -521,6 +521,31 @@
         box-sizing: border-box !important;
       }
 /* gb-confirm-subtabs-match-report-end */
+    /* gb-ad-slot-start */
+      body {
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .gb-ad-slot {
+        width: auto;
+        max-width: 100%;
+        min-height: 76px;
+        margin: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+        padding: 12px 14px;
+        border: 1.5px dashed #cbd5e1;
+        border-radius: 14px;
+        background: rgba(248, 250, 252, 0.75);
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        box-sizing: border-box;
+      }
+/* gb-ad-slot-end */
     </style>
 </head>
 <body>
@@ -1941,6 +1966,41 @@
   document.addEventListener("click", scheduleApply, true);
 })();
 /* gb-confirm-subtabs-match-report-js-end */
+/* gb-ad-slot-js-start */
+(() => {
+  const SLOT_ID = "gb-page-ad-slot";
+
+  function placeAdSlot() {
+    let slot = document.getElementById(SLOT_ID);
+    if (!slot) {
+      slot = document.createElement("aside");
+      slot.id = SLOT_ID;
+      slot.className = "gb-ad-slot";
+      slot.setAttribute("aria-label", "広告スペース");
+      slot.textContent = "広告スペース（PR）";
+    }
+
+    const anchor =
+      document.querySelector("main") ||
+      document.querySelector("#app") ||
+      document.body;
+
+    if (anchor && slot.parentElement !== anchor) {
+      anchor.appendChild(slot);
+    } else if (anchor && anchor.lastElementChild !== slot) {
+      anchor.appendChild(slot);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", placeAdSlot);
+  } else {
+    placeAdSlot();
+  }
+
+  document.addEventListener("click", () => setTimeout(placeAdSlot, 80), true);
+})();
+/* gb-ad-slot-js-end */
   </script>
 </body>
 </html>

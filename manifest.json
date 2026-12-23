@@ -1,6 +1,6 @@
 {
-  "name": "ごみバスターズ（01103）",
-  "short_name": "ごみバスターズ",
+  "name": "ゴミ バスターズ（01103）",
+  "short_name": "ゴミ バスターズ",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

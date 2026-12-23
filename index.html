@@ -193,7 +193,21 @@
     .gb-viewer .meta span { display: block; font-size: 11px; color: var(--muted); }
     .gb-viewer textarea { width: 100%; min-height: 92px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); margin-top: 6px; }
     .gb-viewer .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-  </style>
+      /* gb-gps-gate */
+    .gps-gate {
+      display: none;
+      padding: 16px;
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      background: var(--accent-soft, #e0f2fe);
+      color: var(--ink, #0f172a);
+      margin-bottom: 12px;
+    }
+    .gps-gate.is-visible { display: block; }
+    .gps-gate-title { font-weight: 700; margin-bottom: 6px; }
+    .gps-gate-desc { font-size: 13px; color: var(--muted, #475569); margin-bottom: 10px; }
+    .gps-status-bar { font-size: 12px; color: var(--muted, #475569); margin: 6px 0 10px; }
+</style>
 </head>
 <body>
   <header>
@@ -354,6 +368,12 @@
     <div class="layout">
       <section class="card">
         <div class="stats" id="stats"></div>
+              <div id="viewer-gps-status" class="gps-status-bar">現在地：未取得</div>
+      <div id="viewer-gps-gate" class="gps-gate" role="status" aria-live="polite">
+        <div class="gps-gate-title">最寄りのごみ情報を表示するにはGPSが必要です</div>
+        <div id="viewer-gps-gate-msg" class="gps-gate-desc">地図と周辺表示をロックしています。位置情報を許可すると最寄り順に表示されます。</div>
+        <button class="btn" type="button" onclick="ViewerGpsGate.request(true)">現在地を取得して地図を表示</button>
+      </div>
         <div class="map-mock" id="viewer-map">
           <div class="map-label">札幌市 01103 プレビューマップ（ピン選択で詳細表示）</div>
         </div>
@@ -982,6 +1002,155 @@
       ViewerApp.render();
       activateTab(readTabFromHash(), { updateHash: false });
     });
+
+    const ViewerGpsGate = (() => {
+      let coords = null;
+      let status = "idle"; // idle | loading | granted | denied | error
+      let lastError = "";
+
+      function distanceKm(lat1, lon1, lat2, lon2) {
+        if ([lat1, lon1, lat2, lon2].some(v => typeof v !== "number" || Number.isNaN(v))) return null;
+        const R = 6371;
+        const toRad = d => (d * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function applyGateUi() {
+        const gate = document.getElementById("viewer-gps-gate");
+        const msg = document.getElementById("viewer-gps-gate-msg");
+        const mapEl = document.getElementById("viewer-map");
+        const statusEl = document.getElementById("viewer-gps-status");
+        const granted = status === "granted" && !!coords;
+
+        if (gate) gate.classList.toggle("is-visible", !granted);
+        if (mapEl) mapEl.style.display = granted ? "" : "none";
+
+        if (statusEl) {
+          if (granted) {
+            const acc = Math.round(coords.accuracy || 0);
+            statusEl.textContent = `現在地：取得済み（精度 約${acc}m／近い順）`;
+          } else if (status === "loading") {
+            statusEl.textContent = "現在地：取得中…";
+          } else if (status === "denied") {
+            statusEl.textContent = "現在地：未許可（地図・周辺表示は非表示）";
+          } else if (status === "error") {
+            statusEl.textContent = `現在地：取得失敗（${lastError || "再試行してください"}）`;
+          } else {
+            statusEl.textContent = "現在地：未取得（地図・周辺表示は非表示）";
+          }
+        }
+
+        if (msg && !granted) {
+          if (status === "denied") {
+            msg.textContent = "位置情報が拒否されています。ブラウザまたは端末の設定で位置情報を許可してから再取得してください。";
+          } else if (status === "error") {
+            msg.textContent = `${lastError || "位置情報を取得できませんでした。"}電波の良い場所で再取得してください。`;
+          } else {
+            msg.textContent = "地図と周辺表示をロックしています。位置情報を許可すると最寄り順に表示されます。";
+          }
+        }
+      }
+
+      function request(forceRender = false) {
+        if (!("geolocation" in navigator)) {
+          status = "error";
+          lastError = "この端末はGPSに非対応です。";
+          applyGateUi();
+          return;
+        }
+        status = "loading";
+        applyGateUi();
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            coords = {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              accuracy: pos.coords.accuracy
+            };
+            status = "granted";
+            lastError = "";
+            applyGateUi();
+            if (forceRender && window.ViewerApp && typeof window.ViewerApp.render === "function") {
+              window.ViewerApp.render();
+            }
+          },
+          err => {
+            coords = null;
+            if (err && err.code === 1) {
+              status = "denied";
+              lastError = "位置情報が許可されていません";
+            } else if (err && err.code === 3) {
+              status = "error";
+              lastError = "取得がタイムアウトしました";
+            } else {
+              status = "error";
+              lastError = "取得エラー";
+            }
+            applyGateUi();
+          },
+          { enableHighAccuracy: true, timeout: 9000, maximumAge: 30000 }
+        );
+      }
+
+      function sortAndTagItems(items) {
+        if (!Array.isArray(items) || !coords) return items;
+        return items
+          .map(item => {
+            const lat = item?.lat ?? item?.coords?.lat ?? item?.location?.lat;
+            const lng = item?.lng ?? item?.coords?.lng ?? item?.location?.lng;
+            const dist = distanceKm(coords.lat, coords.lng, Number(lat), Number(lng));
+            return { item, dist };
+          })
+          .sort((a, b) => {
+            if (a.dist === null && b.dist === null) return 0;
+            if (a.dist === null) return 1;
+            if (b.dist === null) return -1;
+            return a.dist - b.dist;
+          })
+          .map(({ item, dist }) => {
+            if (item && typeof item === "object" && dist !== null) {
+              item._distanceKm = dist;
+            }
+            return item;
+          });
+      }
+
+      function hookViewerTab() {
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          if ((btn.textContent || "").trim() === "確認") {
+            btn.addEventListener("click", () => {
+              applyGateUi();
+              if (status !== "granted" && status !== "loading") {
+                request(true);
+              }
+            });
+          }
+        });
+        if (location.hash === "#viewer" || location.hash === "#confirm") {
+          request(true);
+        } else {
+          applyGateUi();
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        hookViewerTab();
+        if (window.ViewerApp && typeof window.ViewerApp.render === "function" && !window.ViewerApp.__gpsHooked) {
+          const origRender = window.ViewerApp.render.bind(window.ViewerApp);
+          window.ViewerApp.render = function(...args) {
+            applyGateUi();
+            return origRender(...args);
+          };
+          window.ViewerApp.__gpsHooked = true;
+        }
+      });
+
+      return { request, applyGateUi, sortAndTagItems, getCoords: () => coords };
+    })();
   </script>
 </body>
 </html>

@@ -2537,5 +2537,353 @@
   window.addEventListener("resize", schedule, { passive: true });
 })();
 </script>
+<style id="gb-minpoke-step-style">
+  :root {
+    --gb-header-h: 64px;
+    --gb-footer-h: 82px;
+  }
+
+  /* ヘッダー左隅の ≡ ボタン */
+  .gb-header-menu-btn {
+    position: fixed;
+    top: 10px;
+    left: 12px;
+    z-index: 1200;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(15, 23, 42, 0.85);
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  }
+
+  /* ≡ メニュー（報告 / 確認（地図） / 設定） */
+  .gb-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1180;
+    background: rgba(15, 23, 42, 0.38);
+    display: none;
+  }
+  .gb-menu-backdrop.is-open {
+    display: block;
+  }
+
+  .gb-menu-panel {
+    position: fixed;
+    top: calc(var(--gb-header-h, 64px) + 6px);
+    left: 12px;
+    z-index: 1210;
+    min-width: 210px;
+    padding: 8px;
+    border-radius: 14px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .gb-menu-panel.is-open {
+    display: flex;
+  }
+
+  .gb-menu-panel button {
+    appearance: none;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #0f172a;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .gb-menu-panel button:hover {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0369a1;
+  }
+
+  /* ヘッダー下 左上の + / − ボタン */
+  .gb-zoom-floating {
+    position: fixed;
+    top: calc(var(--gb-header-h, 64px) + 12px);
+    left: 12px;
+    z-index: 980;
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(15, 23, 42, 0.18);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+  }
+  .gb-zoom-floating button {
+    appearance: none;
+    width: 42px;
+    height: 42px;
+    border: 0;
+    background: transparent;
+    color: #0f172a;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .gb-zoom-floating button + button {
+    border-top: 1px solid rgba(15, 23, 42, 0.14);
+  }
+
+  /* 全画面サンプル背景地図（確認モード時） */
+  .gb-sample-map-layer {
+    position: fixed;
+    top: var(--gb-header-h, 64px);
+    left: 0;
+    right: 0;
+    bottom: var(--gb-footer-h, 82px);
+    z-index: 4;
+    display: none;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+  body.gb-mode-confirm .gb-sample-map-layer {
+    display: block;
+  }
+  .gb-sample-map-layer iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+
+  /* フッター広告帯の固定 */
+  footer.gb-footer-fixed {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 950;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.95);
+    border-top: 1px solid #cbd5e1;
+    box-sizing: border-box;
+  }
+  footer.gb-footer-fixed .gb-ad-slot {
+    margin: 0 auto !important;
+    min-height: 58px;
+    max-width: 960px;
+  }
+  body {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+</style>
+<script id="gb-minpoke-step-script">
+(() => {
+  let zoom = 16;
+  let lat = 43.0634;
+  let lng = 141.3558;
+
+  function osmUrl() {
+    const span = 0.014 * Math.pow(2, 16 - zoom);
+    const minLon = (lng - span).toFixed(5);
+    const maxLon = (lng + span).toFixed(5);
+    const minLat = (lat - span * 0.65).toFixed(5);
+    const maxLat = (lat + span * 0.65).toFixed(5);
+    return `https://www.openstreetmap.org/export/embed.html?bbox=${minLon}%2C${minLat}%2C${maxLon}%2C${maxLat}&layer=mapnik&marker=${lat.toFixed(4)}%2C${lng.toFixed(4)}`;
+  }
+
+  function syncVars() {
+    const header = document.querySelector("header") || document.body.firstElementChild;
+    const footer = document.querySelector("footer.gb-footer-fixed");
+    const hh = header ? Math.max(48, Math.round(header.getBoundingClientRect().height)) : 64;
+    const fh = footer ? Math.max(64, Math.round(footer.getBoundingClientRect().height)) : 82;
+    document.documentElement.style.setProperty("--gb-header-h", `${hh}px`);
+    document.documentElement.style.setProperty("--gb-footer-h", `${fh}px`);
+  }
+
+  function clickTopTab(target) {
+    const labels = target === "report" ? ["報告"] : target === "confirm" ? ["確認", "確認（地図）"] : ["設定"];
+    const btn = [...document.querySelectorAll("header button, header a, [role='tab'], button, a")].find((el) => {
+      if (el.closest(".gb-menu-panel, .gb-header-menu-btn")) return false;
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      return labels.includes(t);
+    });
+    if (btn) btn.click();
+    if (target === "confirm") {
+      document.body.classList.add("gb-mode-confirm");
+      if (location.hash !== "#viewer") location.hash = "#viewer";
+    } else {
+      document.body.classList.remove("gb-mode-confirm");
+    }
+  }
+
+  function ensureHeaderMenu() {
+    if (document.getElementById("gb-header-menu-btn")) return;
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "gb-menu-backdrop";
+    backdrop.className = "gb-menu-backdrop";
+
+    const panel = document.createElement("div");
+    panel.id = "gb-menu-panel";
+    panel.className = "gb-menu-panel";
+    panel.setAttribute("role", "menu");
+
+    const items = [
+      ["report", "報告"],
+      ["confirm", "確認（地図）"],
+      ["settings", "設定"],
+    ];
+
+    const close = () => {
+      panel.classList.remove("is-open");
+      backdrop.classList.remove("is-open");
+    };
+
+    for (const [key, label] of items) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.addEventListener("click", () => {
+        clickTopTab(key);
+        close();
+      });
+      panel.appendChild(b);
+    }
+
+    const menuBtn = document.createElement("button");
+    menuBtn.id = "gb-header-menu-btn";
+    menuBtn.type = "button";
+    menuBtn.className = "gb-header-menu-btn";
+    menuBtn.setAttribute("aria-label", "メニュー");
+    menuBtn.textContent = "≡";
+    menuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = !panel.classList.contains("is-open");
+      panel.classList.toggle("is-open", open);
+      backdrop.classList.toggle("is-open", open);
+    });
+
+    backdrop.addEventListener("click", close);
+    document.body.append(menuBtn, backdrop, panel);
+  }
+
+  function ensureZoomControls() {
+    if (document.getElementById("gb-zoom-floating")) return;
+    const wrap = document.createElement("div");
+    wrap.id = "gb-zoom-floating";
+    wrap.className = "gb-zoom-floating";
+
+    const applyZoom = (delta) => {
+      zoom = Math.min(18, Math.max(12, zoom + delta));
+      const iframe = document.querySelector("#gb-sample-map-layer iframe");
+      if (iframe) iframe.src = osmUrl();
+      for (const k of Object.keys(window)) {
+        const v = window[k];
+        if (v && typeof v === "object" && typeof v.setZoom === "function" && typeof v.getZoom === "function") {
+          try { v.setZoom(v.getZoom() + delta); } catch (_) {}
+        }
+      }
+    };
+
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.setAttribute("aria-label", "拡大");
+    plus.textContent = "+";
+    plus.addEventListener("click", () => applyZoom(1));
+
+    const minus = document.createElement("button");
+    minus.type = "button";
+    minus.setAttribute("aria-label", "縮小");
+    minus.textContent = "−";
+    minus.addEventListener("click", () => applyZoom(-1));
+
+    wrap.append(plus, minus);
+    document.body.appendChild(wrap);
+  }
+
+  function ensureSampleMap() {
+    if (document.getElementById("gb-sample-map-layer")) return;
+    const layer = document.createElement("div");
+    layer.id = "gb-sample-map-layer";
+    layer.className = "gb-sample-map-layer";
+
+    const iframe = document.createElement("iframe");
+    iframe.title = "サンプル地図";
+    iframe.loading = "lazy";
+    iframe.referrerPolicy = "no-referrer-when-downgrade";
+    iframe.src = osmUrl();
+
+    layer.appendChild(iframe);
+    document.body.appendChild(layer);
+  }
+
+  function ensureFooterAd() {
+    let footer = document.querySelector("footer.gb-footer-fixed");
+    if (!footer) {
+      footer = document.createElement("footer");
+      footer.className = "gb-footer-fixed";
+      document.body.appendChild(footer);
+    }
+    const slots = [...document.querySelectorAll(".gb-ad-slot")];
+    if (slots.length) {
+      const keep = slots[0];
+      slots.slice(1).forEach((s) => s.remove());
+      if (keep.parentElement !== footer) footer.appendChild(keep);
+    } else if (!footer.querySelector(".gb-ad-slot")) {
+      const ad = document.createElement("aside");
+      ad.className = "gb-ad-slot";
+      ad.setAttribute("aria-label", "広告スペース");
+      ad.textContent = "広告スペース（PR）";
+      footer.appendChild(ad);
+    }
+  }
+
+  function boot() {
+    ensureHeaderMenu();
+    ensureZoomControls();
+    ensureSampleMap();
+    ensureFooterAd();
+    syncVars();
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          lat = pos.coords.latitude;
+          lng = pos.coords.longitude;
+          const iframe = document.querySelector("#gb-sample-map-layer iframe");
+          if (iframe) iframe.src = osmUrl();
+        },
+        () => {},
+        { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+      );
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 180));
+  } else {
+    setTimeout(boot, 180);
+  }
+  window.addEventListener("resize", syncVars, { passive: true });
+  document.addEventListener("click", () => setTimeout(() => {
+    ensureFooterAd();
+    syncVars();
+  }, 120), true);
+})();
+</script>
 </body>
 </html>

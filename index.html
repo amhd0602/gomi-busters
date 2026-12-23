@@ -435,6 +435,26 @@
         color: #991b1b;
       }
 /* gb-status-and-settings-end */
+    /* gb-settings-exclusive-start */
+      header .active:not(#gb-tab-settings),
+      header [aria-selected="true"]:not(#gb-tab-settings),
+      nav .active:not(#gb-tab-settings),
+      nav [aria-selected="true"]:not(#gb-tab-settings) {
+        transition: none;
+      }
+      body.gb-mode-settings #viewer-subtabs,
+      body.gb-mode-settings [data-subtabs],
+      body.gb-mode-settings .viewer-subtabs,
+      body.gb-mode-settings #viewer-gps-gate,
+      body.gb-mode-settings #viewer-gps-status,
+      body.gb-mode-settings #viewer-radius-bar,
+      body.gb-mode-settings #viewer-map,
+      body.gb-mode-settings #list,
+      body.gb-mode-settings #detail,
+      body.gb-mode-settings .gb-confirm-only {
+        display: none !important;
+      }
+/* gb-settings-exclusive-end */
     </style>
 </head>
 <body>
@@ -1697,9 +1717,41 @@
     const navSiblings = [...confirmBtn.parentElement.querySelectorAll("button, a, [role='tab']")];
     const setActiveTab = (mode) => {
       const isSettings = mode === "settings";
+      document.body.classList.toggle("gb-mode-settings", isSettings);
       panel.classList.toggle("is-active", isSettings);
-      settingsBtn.classList.toggle("active", isSettings);
-      settingsBtn.setAttribute("aria-selected", String(isSettings));
+
+      navSiblings.forEach((btn) => {
+        const active = btn === settingsBtn ? isSettings : false;
+        if (btn === settingsBtn) {
+          btn.classList.toggle("active", isSettings);
+          btn.setAttribute("aria-selected", String(isSettings));
+        } else if (isSettings) {
+          if (btn.classList.contains("active")) btn.dataset.gbWasActive = "1";
+          btn.classList.remove("active");
+          btn.setAttribute("aria-selected", "false");
+        } else if (btn.dataset.gbWasActive === "1") {
+          delete btn.dataset.gbWasActive;
+        }
+      });
+
+      // 「1. 最寄りの情報」「2. 検索」タブとそれ以下の要素をまとめて隠す/戻す
+      const subtabAnchors = [...document.querySelectorAll("button, [role='tab'], div, section")].filter((el) => {
+        if (panel.contains(el) || el.contains(panel)) return false;
+        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+        return (t.startsWith("1. 最寄りの情報") || t.includes("2. 検索")) && t.length < 160;
+      });
+      const subtabContainer = subtabAnchors[0]?.parentElement || null;
+      const targets = new Set([
+        subtabContainer,
+        subtabContainer?.nextElementSibling,
+        document.getElementById("viewer-gps-gate"),
+        document.getElementById("viewer-gps-status"),
+        document.getElementById("viewer-radius-bar"),
+        document.getElementById("viewer-map"),
+        document.getElementById("list"),
+        document.getElementById("detail"),
+      ].filter(Boolean));
+
       document.querySelectorAll("main, [data-view], [data-page]").forEach((sec) => {
         if (sec === panel || sec.contains(panel)) return;
         const label = (sec.id || sec.dataset.view || sec.dataset.page || "").toLowerCase();
@@ -1713,12 +1765,27 @@
           delete sec.dataset.gbPrevDisplay;
         }
       });
+
+      targets.forEach((el) => {
+        if (el === panel || el.contains(panel)) return;
+        if (isSettings) {
+          if (!("gbPrevDisplay" in el.dataset)) el.dataset.gbPrevDisplay = el.style.display;
+          el.style.display = "none";
+        } else if ("gbPrevDisplay" in el.dataset) {
+          el.style.display = el.dataset.gbPrevDisplay;
+          delete el.dataset.gbPrevDisplay;
+        }
+      });
+
+      if (!isSettings && window.ViewerGpsGate && typeof window.ViewerGpsGate.applyRadiusUi === "function") {
+        window.ViewerGpsGate.applyRadiusUi();
+      }
     };
 
     settingsBtn.addEventListener("click", () => setActiveTab("settings"));
     navSiblings.forEach((btn) => {
       if (btn === settingsBtn) return;
-      btn.addEventListener("click", () => setActiveTab("other"));
+      btn.addEventListener("click", () => { document.body.classList.remove("gb-mode-settings"); panel.classList.remove("is-active"); settingsBtn.classList.remove("active"); settingsBtn.setAttribute("aria-selected", "false"); setActiveTab("other"); });
     });
   }
 

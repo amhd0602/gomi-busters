@@ -2885,5 +2885,50 @@
   }, 120), true);
 })();
 </script>
+<style id="gb-header-clean-override">
+  .gb-header-menu-btn,
+  #gb-header-menu-btn {
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    color: #ffffff !important;
+  }
+
+  header nav,
+  header .tabs,
+  header .tab-bar,
+  header [role="tablist"],
+  header button[data-tab],
+  header a[data-tab] {
+    display: none !important;
+  }
+</style>
+<script id="gb-header-clean-override-js">
+(() => {
+  function hideHeaderTabs() {
+    const header = document.querySelector("header") || document.body.firstElementChild;
+    if (!header) return;
+    const labels = new Set(["報告", "確認", "設定"]);
+    const candidates = header.querySelectorAll("button, a, [role='tab']");
+    for (const el of candidates) {
+      if (el.id === "gb-header-menu-btn" || el.closest("#gb-menu-panel")) continue;
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (labels.has(txt)) {
+        const container = el.closest("nav, [role='tablist'], .tabs, .nav-tabs") || el;
+        container.style.setProperty("display", "none", "important");
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(hideHeaderTabs, 120));
+  } else {
+    setTimeout(hideHeaderTabs, 120);
+  }
+  document.addEventListener("click", () => setTimeout(hideHeaderTabs, 80), true);
+})();
+</script>
 </body>
 </html>

@@ -2987,5 +2987,57 @@
   document.addEventListener("click", () => setTimeout(fixHeaderAndZoom, 160), true);
 })();
 </script>
+<style id="gb-zoom-confirm-only-style">
+  #gb-zoom-floating,
+  .gb-zoom-floating {
+    display: none !important;
+  }
+
+  body.gb-mode-confirm #gb-zoom-floating,
+  body.gb-mode-confirm .gb-zoom-floating {
+    display: flex !important;
+  }
+</style>
+<script id="gb-zoom-confirm-only-js">
+(() => {
+  function syncMapMode() {
+    const hash = (location.hash || "").toLowerCase();
+    const isViewerHash = hash.includes("viewer") || hash.includes("confirm") || hash.includes("map");
+    const viewerVisible = (() => {
+      const el = document.querySelector("#viewer, #viewer-panel, #viewer-map, .viewer-map");
+      if (!el) return false;
+      const st = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return st.display !== "none" && st.visibility !== "hidden" && r.width > 0 && r.height > 0;
+    })();
+
+    const activeMenu = (() => {
+      const tab = [...document.querySelectorAll("header button, header a, [role='tab'], #gb-menu-panel button")].find((el) => {
+        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (!t.startsWith("確認")) return false;
+        return (
+          el.classList.contains("active") ||
+          el.classList.contains("is-active") ||
+          el.getAttribute("aria-selected") === "true" ||
+          el.getAttribute("aria-current") === "page"
+        );
+      });
+      return !!tab;
+    })();
+
+    const isConfirm = isViewerHash || activeMenu || viewerVisible;
+    document.body.classList.toggle("gb-mode-confirm", isConfirm);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(syncMapMode, 120));
+  } else {
+    setTimeout(syncMapMode, 120);
+  }
+  window.addEventListener("hashchange", syncMapMode);
+  window.addEventListener("popstate", syncMapMode);
+  document.addEventListener("click", () => setTimeout(syncMapMode, 80), true);
+})();
+</script>
 </body>
 </html>

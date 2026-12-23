@@ -207,6 +207,31 @@
     .gps-gate-title { font-weight: 700; margin-bottom: 6px; }
     .gps-gate-desc { font-size: 13px; color: var(--muted, #475569); margin-bottom: 10px; }
     .gps-status-bar { font-size: 12px; color: var(--muted, #475569); margin: 6px 0 10px; }
+    /* gb-viewer-subtabs */
+    .viewer-subtabs {
+      display: flex;
+      gap: 8px;
+      margin: 8px 0 12px;
+    }
+    .viewer-subtab-btn {
+      flex: 1 1 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line, #cbd5e1);
+      background: #ffffff;
+      color: var(--ink, #0f172a);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .viewer-subtab-btn.is-active {
+      background: var(--accent, #0284c7);
+      border-color: var(--accent, #0284c7);
+      color: #ffffff;
+    }
+    .viewer-pane.is-hidden {
+      display: none !important;
+    }
 </style>
 </head>
 <body>
@@ -368,6 +393,10 @@
     <div class="layout">
       <section class="card">
         <div class="stats" id="stats"></div>
+                    <div id="viewer-subtabs" class="viewer-subtabs" role="tablist" aria-label="確認ページの表示切替">
+        <button id="subtab-nearby" class="viewer-subtab-btn is-active" type="button" role="tab" aria-selected="true" onclick="ViewerSubtabs.switchTo('nearby')">1. 最寄りの情報</button>
+        <button id="subtab-search" class="viewer-subtab-btn" type="button" role="tab" aria-selected="false" onclick="ViewerSubtabs.switchTo('search')">2. 検索</button>
+      </div>
               <div id="viewer-gps-status" class="gps-status-bar">現在地：未取得</div>
       <div id="viewer-gps-gate" class="gps-gate" role="status" aria-live="polite">
         <div class="gps-gate-title">最寄りのごみ情報を表示するにはGPSが必要です</div>
@@ -1150,6 +1179,61 @@
       });
 
       return { request, applyGateUi, sortAndTagItems, getCoords: () => coords };
+    })();
+
+    const ViewerSubtabs = (() => {
+      let current = "nearby";
+
+      function findSearchBar() {
+        const searchInput = document.getElementById("search");
+        if (!searchInput) return null;
+        return searchInput.closest(".toolbar, .filters, .viewer-controls, .row, form, section") || searchInput.parentElement;
+      }
+
+      function switchTo(mode) {
+        current = mode === "search" ? "search" : "nearby";
+        const nearbyBtn = document.getElementById("subtab-nearby");
+        const searchBtn = document.getElementById("subtab-search");
+        const gpsStatus = document.getElementById("viewer-gps-status");
+        const gpsGate = document.getElementById("viewer-gps-gate");
+        const mapEl = document.getElementById("viewer-map");
+        const searchBar = findSearchBar();
+
+        if (nearbyBtn) {
+          const active = current === "nearby";
+          nearbyBtn.classList.toggle("is-active", active);
+          nearbyBtn.setAttribute("aria-selected", String(active));
+        }
+        if (searchBtn) {
+          const active = current === "search";
+          searchBtn.classList.toggle("is-active", active);
+          searchBtn.setAttribute("aria-selected", String(active));
+        }
+
+        if (current === "nearby") {
+          if (gpsStatus) gpsStatus.classList.remove("is-hidden");
+          if (searchBar) searchBar.classList.add("is-hidden");
+          if (window.ViewerGpsGate) {
+            if (typeof window.ViewerGpsGate.applyGateUi === "function") {
+              window.ViewerGpsGate.applyGateUi();
+            }
+            if (!window.ViewerGpsGate.getCoords || !window.ViewerGpsGate.getCoords()) {
+              window.ViewerGpsGate.request(true);
+            }
+          }
+        } else {
+          if (gpsStatus) gpsStatus.classList.add("is-hidden");
+          if (gpsGate) gpsGate.classList.remove("is-visible");
+          if (mapEl) mapEl.style.display = "none";
+          if (searchBar) searchBar.classList.remove("is-hidden");
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        switchTo("nearby");
+      });
+
+      return { switchTo, getCurrent: () => current };
     })();
   </script>
 </body>

@@ -204,14 +204,14 @@
   <section class="tab-panel gb-post is-active" id="panel-post" role="tabpanel" aria-labelledby="tab-post">
     <main>
       <div class="stepper">
-        <button class="step active" data-s="1">1. 写真を撮る</button>
+        <button class="step active" data-s="1">1. 撮影</button>
         <button class="step" data-s="2">2. 情報分析</button>
         <button class="step" data-s="3">3. 情報確認</button>
-        <button class="step" data-s="4">4. 位置確定</button>
+        <button class="step" data-s="4">4. 送信</button>
       </div>
 
       <div class="card" id="s1">
-        <h3>1. 写真を撮る</h3>
+        <h3>1. 撮影</h3>
         <div class="cam-box">
           <video id="video" autoplay playsinline muted></video>
           <img id="preview" alt="撮影画像" />
@@ -296,7 +296,7 @@
       </div>
 
       <div class="card" id="s4" style="display:none;">
-        <h3>4. 位置確定・送信確認</h3>
+        <h3>4. 送信</h3>
         <div class="meta-grid">
           <div class="meta-item"><span>撮影状態</span><strong id="s4-capture-label">-</strong></div>
           <div class="meta-item"><span>撮影日時</span><strong id="s4-captured-at">-</strong></div>
@@ -310,7 +310,7 @@
         </details>
         <div class="row">
           <button class="btn sec" type="button" onclick="go(3)">戻る</button>
-          <button class="btn" id="submit-btn" type="button" onclick="confirmSubmission()">送信して閲覧へ反映</button>
+          <button class="btn" id="submit-btn" type="button" onclick="confirmSubmission()">送信</button>
         </div>
       </div>
     </main>

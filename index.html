@@ -751,10 +751,7 @@
         notice.style.display = "block";
         notice.textContent = "「その他」を選んだ場合は、ごみ種別の入力欄を記入してください。";
         submitBtn.disabled = true;
-      } else if (isSimulated) {
-        notice.className = "notice";
-        notice.style.display = "block";
-      } else if (usedFallbackFacing) {
+ } else if (usedFallbackFacing) {
         notice.className = "notice";
         notice.style.display = "block";
         notice.textContent = "外カメラが使えなかったため、インカメラで撮影（審査対象）として記録されます。";

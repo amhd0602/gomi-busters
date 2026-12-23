@@ -269,7 +269,44 @@
       border-color: var(--accent, #0284c7);
       color: #ffffff;
     }
-</style>
+/* gb-list-item-bg-start */
+      #list .item {
+        position: relative;
+        overflow: hidden;
+        background-size: cover;
+        background-position: center;
+        background-color: #0f172a;
+        color: #ffffff;
+        border-color: rgba(15, 23, 42, 0.25);
+      }
+      #list .item::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(15, 23, 42, 0.82) 0%, rgba(15, 23, 42, 0.56) 65%, rgba(15, 23, 42, 0.72) 100%);
+        pointer-events: none;
+        z-index: 0;
+      }
+      #list .item > * {
+        position: relative;
+        z-index: 1;
+      }
+      #list .item .badge {
+        background: rgba(255, 255, 255, 0.92);
+        color: #0f172a;
+      }
+      #list .item .gb-scale {
+        display: inline-block;
+        margin-top: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.22);
+        color: #f8fafc;
+      }
+/* gb-list-item-bg-end */
+    </style>
 </head>
 <body>
   <header>
@@ -970,17 +1007,26 @@
         });
 
         const listEl = document.getElementById("list");
+        const fallbackBg = "data:image/svg+xml;utf8," + encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220">' +
+          '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>' +
+          '<rect width="640" height="220" fill="url(#g)"/>' +
+          '<circle cx="540" cy="50" r="85" fill="#38bdf8" fill-opacity="0.16"/>' +
+          '<circle cx="110" cy="195" r="105" fill="#f97316" fill-opacity="0.14"/>' +
+          '</svg>'
+        );
+        const escAttr = (v) => String(v || "").replace(/"/g, "&quot;");
+        const scaleLabel = (r) => r.scale || r.size || r.volume || r.severity || "規模未設定";
         listEl.innerHTML = rows.length ? rows.map((r) => {
-          const badgeCls = r.capture_source === "live_camera_fallback_user"
-            ? "badge review" : r.capture_source === "simulated_camera" ? "badge test" : "badge";
+          const imgSrc = r.photoDataUrl || r.photo || r.image || r.imageUrl || r.thumbnail || fallbackBg;
           return `
-            <div class="item ${r.id === selectedId ? "active" : ""}" data-id="${r.id}">
+            <div class="item ${r.id === selectedId ? "active" : ""}" data-id="${r.id}" style="background-image:url(&quot;${escAttr(imgSrc)}&quot;);">
               <div class="item-top">
                 <strong>${r.id} · ${catDisplay(r)}</strong>
                 <span class="badge">${STATUS_LABELS[r.status] || r.status}</span>
               </div>
-              <div class="sub" style="margin-top:4px;">${r.place} ・ ${r.captured_at}</div>
-              <div style="margin-top:6px;"><span class="${badgeCls}">${captureLabel(r.capture_source)}</span></div>
+              <div class="gb-scale">規模: ${scaleLabel(r)}</div>
             </div>
           `;
         }).join("") : `<div class="sub">条件に一致する報告はありません。</div>`;

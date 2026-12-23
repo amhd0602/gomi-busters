@@ -456,7 +456,6 @@
       }
 /* gb-settings-exclusive-end */
     /* gb-confirm-subtabs-match-report-start */
-      /* 確認サブタブ（1. 最寄りの情報 / 2. 検索）を報告タブのステップUIと統一 */
       #viewer-subtabs,
       .viewer-subtabs,
       [data-subtabs],
@@ -466,43 +465,40 @@
         gap: 8px;
         flex-wrap: wrap;
         width: 100%;
-        max-width: var(--report-max-w, var(--container-max, 680px));
+        max-width: var(--gb-report-width, 100%);
         margin: 0 auto 12px;
         box-sizing: border-box;
       }
 
-      #viewer-subtabs button,
-      .viewer-subtabs button,
-      [data-subtabs] button,
-      .gb-subtab-btn,
       .gb-subtab-matched {
         appearance: none;
-        border: 1px solid var(--step-border, var(--line, #cbd5e1));
-        background: var(--step-bg, var(--card-bg, #ffffff));
-        color: var(--step-ink, var(--ink, #0f172a));
-        border-radius: var(--step-radius, 10px);
-        padding: 8px 12px;
+        -webkit-appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 38px;
+        padding: 8px 14px;
         font-size: 13px;
         font-weight: 700;
-        line-height: 1.25;
+        line-height: 1.2;
+        border-radius: var(--gb-step-radius, 12px);
+        border: 1px solid var(--gb-step-border, #cbd5e1);
+        background: var(--gb-step-bg, #f8fafc);
+        color: var(--gb-step-color, #0f172a);
         cursor: pointer;
+        box-sizing: border-box;
         transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
       }
 
-      #viewer-subtabs button.active,
-      #viewer-subtabs button[aria-selected="true"],
-      .viewer-subtabs button.active,
-      .viewer-subtabs button[aria-selected="true"],
-      [data-subtabs] button.active,
-      [data-subtabs] button[aria-selected="true"],
       .gb-subtab-matched.is-active,
-      .gb-subtab-matched[aria-selected="true"] {
-        background: var(--step-active-bg, var(--accent, #0284c7));
-        border-color: var(--step-active-border, var(--accent, #0284c7));
-        color: var(--step-active-ink, #ffffff);
+      .gb-subtab-matched[aria-selected="true"],
+      .gb-subtab-matched.active {
+        background: var(--gb-step-active-bg, #0f172a);
+        border-color: var(--gb-step-active-border, #0f172a);
+        color: var(--gb-step-active-color, #ffffff);
       }
 
-      /* 確認ページの幅を報告タブのページ幅に合わせる */
       body:not(.gb-mode-settings) #viewer-gps-gate,
       body:not(.gb-mode-settings) #viewer-gps-status,
       body:not(.gb-mode-settings) #viewer-radius-bar,
@@ -510,7 +506,7 @@
       body:not(.gb-mode-settings) #list,
       body:not(.gb-mode-settings) .gb-confirm-container {
         width: 100%;
-        max-width: var(--report-max-w, var(--container-max, 680px));
+        max-width: var(--gb-report-width, 100%);
         margin-left: auto;
         margin-right: auto;
         box-sizing: border-box;
@@ -1895,35 +1891,76 @@
   let syncing = false;
   let timer = null;
 
+  function pickReportReference() {
+    const buttons = [...document.querySelectorAll("button, [role='tab']")];
+    const stepBtn = buttons.find((el) => {
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      return /^(1\s*カメラ|カメラ|ステップ\s*1)/.test(t) && !el.closest(".gb-subtabs-wrap");
+    });
+    const activeStep = buttons.find((el) => {
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      const active = el.classList.contains("active") || el.classList.contains("is-active") || el.getAttribute("aria-selected") === "true" || el.getAttribute("aria-current") === "step";
+      return active && /^(1\s*カメラ|2\s*|3\s*|カメラ)/.test(t) && !el.closest(".gb-subtabs-wrap");
+    }) || stepBtn;
+
+    const reportPane =
+      document.querySelector("#report, #report-view, [data-tab='report'], [data-panel='report'], .report-panel") ||
+      (stepBtn ? stepBtn.closest("section, .card, .panel, main") : null);
+
+    return { stepBtn, activeStep, reportPane };
+  }
+
   function syncConfirmWithReportTheme() {
     if (syncing) return;
     syncing = true;
     try {
-      const allButtons = [...document.querySelectorAll("button, [role='tab']")];
-      const stepBtn = allButtons.find((el) => /^1\s*カメラ/.test((el.textContent || "").trim()));
-      const subtabBtns = allButtons.filter((el) => {
+      const root = document.documentElement;
+      const { stepBtn, activeStep, reportPane } = pickReportReference();
+
+      if (stepBtn) {
+        const cs = getComputedStyle(stepBtn);
+        if (cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)") {
+          root.style.setProperty("--gb-step-bg", cs.backgroundColor);
+        }
+        if (cs.borderColor && cs.borderColor !== "rgba(0, 0, 0, 0)") {
+          root.style.setProperty("--gb-step-border", cs.borderColor);
+        }
+        if (cs.color) root.style.setProperty("--gb-step-color", cs.color);
+        if (cs.borderRadius && cs.borderRadius !== "0px") {
+          root.style.setProperty("--gb-step-radius", cs.borderRadius);
+        }
+      }
+
+      if (activeStep) {
+        const acs = getComputedStyle(activeStep);
+        if (acs.backgroundColor && acs.backgroundColor !== "rgba(0, 0, 0, 0)") {
+          root.style.setProperty("--gb-step-active-bg", acs.backgroundColor);
+        }
+        if (acs.borderColor && acs.borderColor !== "rgba(0, 0, 0, 0)") {
+          root.style.setProperty("--gb-step-active-border", acs.borderColor);
+        }
+        if (acs.color) root.style.setProperty("--gb-step-active-color", acs.color);
+      }
+
+      if (reportPane) {
+        const rect = reportPane.getBoundingClientRect();
+        if (rect.width > 240) {
+          root.style.setProperty("--gb-report-width", `${Math.round(rect.width)}px`);
+        }
+      }
+
+      const subtabBtns = [...document.querySelectorAll("button, [role='tab']")].filter((el) => {
         const t = (el.textContent || "").replace(/\s+/g, " ").trim();
         return t.startsWith("1. 最寄りの情報") || t.startsWith("2. 検索");
       });
 
-      const root = document.documentElement;
-      if (stepBtn) {
-        const cs = getComputedStyle(stepBtn);
-        if (cs.borderRadius && cs.borderRadius !== "0px") {
-          root.style.setProperty("--step-radius", cs.borderRadius);
-        }
-        const activeStep =
-          allButtons.find((el) => /^\d+\s*カメラ/.test((el.textContent || "").trim()) && (el.classList.contains("active") || el.getAttribute("aria-selected") === "true")) ||
-          stepBtn;
-        const acs = getComputedStyle(activeStep);
-        if (acs.backgroundColor) root.style.setProperty("--step-active-bg", acs.backgroundColor);
-        if (acs.borderColor) root.style.setProperty("--step-active-border", acs.borderColor);
-        if (acs.color) root.style.setProperty("--step-active-ink", acs.color);
-      }
-
       subtabBtns.forEach((btn) => {
         if (!btn.classList.contains("gb-subtab-matched")) btn.classList.add("gb-subtab-matched");
-        const isActive = btn.classList.contains("active") || btn.getAttribute("aria-selected") === "true";
+        const isActive =
+          btn.classList.contains("active") ||
+          btn.classList.contains("is-active") ||
+          btn.getAttribute("aria-selected") === "true" ||
+          btn.dataset.active === "true";
         btn.classList.toggle("is-active", isActive);
       });
 

@@ -306,6 +306,52 @@
         color: #f8fafc;
       }
 /* gb-list-item-bg-end */
+    /* gb-detail-modal-start */
+      #detail.gb-detail-hidden {
+        display: none !important;
+      }
+      .gb-detail-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.62);
+        z-index: 9990;
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 12px;
+      }
+      .gb-detail-backdrop.is-open {
+        display: flex;
+      }
+      .gb-detail-sheet {
+        width: 100%;
+        max-width: 560px;
+        max-height: 85vh;
+        overflow-y: auto;
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 16px;
+        padding: 16px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      }
+      .gb-detail-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .gb-detail-close {
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #0f172a;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+/* gb-detail-modal-end */
     </style>
 </head>
 <body>
@@ -1032,10 +1078,10 @@
         }).join("") : `<div class="sub">条件に一致する報告はありません。</div>`;
 
         listEl.querySelectorAll(".item").forEach((el) => {
-          el.addEventListener("click", () => { selectedId = el.dataset.id; render(); });
+          el.addEventListener("click", () => { selectedId = el.dataset.id; render(); openReportDetail(el.dataset.id); });
         });
 
-        renderDetail(rows.find((r) => r.id === selectedId) || null);
+        syncReportDetailModal(rows.find((r) => r.id === selectedId) || null);
       }
 
       function renderDetail(r) {
@@ -1415,6 +1461,59 @@
 
       return { switchTo, getCurrent: () => current };
     })();
+/* gb-detail-modal-js-start */
+      let detailModalOpen = false;
+      function ensureDetailModal() {
+        const detailEl = document.getElementById("detail");
+        if (detailEl) detailEl.classList.add("gb-detail-hidden");
+        let backdrop = document.getElementById("gb-detail-modal");
+        if (!backdrop) {
+          backdrop = document.createElement("div");
+          backdrop.id = "gb-detail-modal";
+          backdrop.className = "gb-detail-backdrop";
+          backdrop.innerHTML = `
+            <div class="gb-detail-sheet" role="dialog" aria-modal="true" aria-label="報告詳細">
+              <div class="gb-detail-head">
+                <strong>報告詳細</strong>
+                <button type="button" class="gb-detail-close" id="gb-detail-close">閉じる</button>
+              </div>
+              <div id="gb-detail-body"></div>
+            </div>
+          `;
+          backdrop.addEventListener("click", (e) => {
+            if (e.target === backdrop) closeReportDetail();
+          });
+          document.body.appendChild(backdrop);
+          document.getElementById("gb-detail-close")?.addEventListener("click", closeReportDetail);
+        }
+        return backdrop;
+      }
+      function syncReportDetailModal(report) {
+        const backdrop = ensureDetailModal();
+        const detailEl = document.getElementById("detail");
+        const bodyEl = document.getElementById("gb-detail-body");
+        if (detailEl && bodyEl) {
+          bodyEl.innerHTML = detailEl.innerHTML;
+          bodyEl.querySelectorAll("button[data-status]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const orig = detailEl.querySelector(`button[data-status="${btn.dataset.status}"]`);
+              if (orig) orig.click();
+            });
+          });
+        }
+        backdrop.classList.toggle("is-open", Boolean(detailModalOpen && report));
+      }
+      function openReportDetail(id) {
+        if (id) selectedId = id;
+        detailModalOpen = true;
+        render();
+      }
+      function closeReportDetail() {
+        detailModalOpen = false;
+        const backdrop = document.getElementById("gb-detail-modal");
+        if (backdrop) backdrop.classList.remove("is-open");
+      }
+/* gb-detail-modal-js-end */
   </script>
 </body>
 </html>

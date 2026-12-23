@@ -456,47 +456,56 @@
       }
 /* gb-settings-exclusive-end */
     /* gb-confirm-subtabs-match-report-start */
+      .gb-subtabs-wrap,
       #viewer-subtabs,
       .viewer-subtabs,
-      [data-subtabs],
-      .gb-subtabs-wrap {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-        width: 100%;
-        max-width: var(--gb-report-width, 100%);
-        margin: 0 auto 12px;
-        box-sizing: border-box;
+      [data-subtabs] {
+        display: flex !important;
+        align-items: stretch !important;
+        justify-content: space-between !important;
+        gap: 10px !important;
+        width: auto !important;
+        max-width: 100% !important;
+        margin: 12px 16px !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+        background: transparent !important;
+        border: 0 !important;
       }
 
-      .gb-subtab-matched {
-        appearance: none;
-        -webkit-appearance: none;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        min-height: 38px;
-        padding: 8px 14px;
-        font-size: 13px;
-        font-weight: 700;
-        line-height: 1.2;
-        border-radius: var(--gb-step-radius, 12px);
-        border: 1px solid var(--gb-step-border, #cbd5e1);
-        background: var(--gb-step-bg, #f8fafc);
-        color: var(--gb-step-color, #0f172a);
-        cursor: pointer;
-        box-sizing: border-box;
+      .gb-subtab-matched,
+      #viewer-subtabs button,
+      .viewer-subtabs button,
+      [data-subtabs] button {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        min-height: 44px !important;
+        padding: 10px 12px !important;
+        margin: 0 !important;
+        border-radius: 14px !important;
+        border: 1.5px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        color: #0f3b57 !important;
+        font-size: 14px !important;
+        font-weight: 700 !important;
+        line-height: 1.25 !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
         transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
       }
 
       .gb-subtab-matched.is-active,
       .gb-subtab-matched[aria-selected="true"],
-      .gb-subtab-matched.active {
-        background: var(--gb-step-active-bg, #0f172a);
-        border-color: var(--gb-step-active-border, #0f172a);
-        color: var(--gb-step-active-color, #ffffff);
+      .gb-subtab-matched.active,
+      #viewer-subtabs button.active,
+      #viewer-subtabs button[aria-selected="true"],
+      .viewer-subtabs button.active,
+      .viewer-subtabs button[aria-selected="true"] {
+        background: #0284c7 !important;
+        border-color: #0284c7 !important;
+        color: #ffffff !important;
       }
 
       body:not(.gb-mode-settings) #viewer-gps-gate,
@@ -505,11 +514,11 @@
       body:not(.gb-mode-settings) #viewer-map,
       body:not(.gb-mode-settings) #list,
       body:not(.gb-mode-settings) .gb-confirm-container {
-        width: 100%;
-        max-width: var(--gb-report-width, 100%);
-        margin-left: auto;
-        margin-right: auto;
-        box-sizing: border-box;
+        width: auto !important;
+        max-width: 100% !important;
+        margin-left: 16px !important;
+        margin-right: 16px !important;
+        box-sizing: border-box !important;
       }
 /* gb-confirm-subtabs-match-report-end */
     </style>
@@ -1888,110 +1897,48 @@
 /* gb-status-and-settings-js-end */
 /* gb-confirm-subtabs-match-report-js-start */
 (() => {
-  let syncing = false;
   let timer = null;
 
-  function pickReportReference() {
-    const buttons = [...document.querySelectorAll("button, [role='tab']")];
-    const stepBtn = buttons.find((el) => {
+  function applySubtabClasses() {
+    const subtabBtns = [...document.querySelectorAll("button, [role='tab']")].filter((el) => {
       const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-      return /^(1\s*カメラ|カメラ|ステップ\s*1)/.test(t) && !el.closest(".gb-subtabs-wrap");
+      return t.startsWith("1. 最寄りの情報") || t.startsWith("2. 検索");
     });
-    const activeStep = buttons.find((el) => {
-      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-      const active = el.classList.contains("active") || el.classList.contains("is-active") || el.getAttribute("aria-selected") === "true" || el.getAttribute("aria-current") === "step";
-      return active && /^(1\s*カメラ|2\s*|3\s*|カメラ)/.test(t) && !el.closest(".gb-subtabs-wrap");
-    }) || stepBtn;
+    if (!subtabBtns.length) return;
 
-    const reportPane =
-      document.querySelector("#report, #report-view, [data-tab='report'], [data-panel='report'], .report-panel") ||
-      (stepBtn ? stepBtn.closest("section, .card, .panel, main") : null);
-
-    return { stepBtn, activeStep, reportPane };
-  }
-
-  function syncConfirmWithReportTheme() {
-    if (syncing) return;
-    syncing = true;
-    try {
-      const root = document.documentElement;
-      const { stepBtn, activeStep, reportPane } = pickReportReference();
-
-      if (stepBtn) {
-        const cs = getComputedStyle(stepBtn);
-        if (cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)") {
-          root.style.setProperty("--gb-step-bg", cs.backgroundColor);
-        }
-        if (cs.borderColor && cs.borderColor !== "rgba(0, 0, 0, 0)") {
-          root.style.setProperty("--gb-step-border", cs.borderColor);
-        }
-        if (cs.color) root.style.setProperty("--gb-step-color", cs.color);
-        if (cs.borderRadius && cs.borderRadius !== "0px") {
-          root.style.setProperty("--gb-step-radius", cs.borderRadius);
-        }
-      }
-
-      if (activeStep) {
-        const acs = getComputedStyle(activeStep);
-        if (acs.backgroundColor && acs.backgroundColor !== "rgba(0, 0, 0, 0)") {
-          root.style.setProperty("--gb-step-active-bg", acs.backgroundColor);
-        }
-        if (acs.borderColor && acs.borderColor !== "rgba(0, 0, 0, 0)") {
-          root.style.setProperty("--gb-step-active-border", acs.borderColor);
-        }
-        if (acs.color) root.style.setProperty("--gb-step-active-color", acs.color);
-      }
-
-      if (reportPane) {
-        const rect = reportPane.getBoundingClientRect();
-        if (rect.width > 240) {
-          root.style.setProperty("--gb-report-width", `${Math.round(rect.width)}px`);
-        }
-      }
-
-      const subtabBtns = [...document.querySelectorAll("button, [role='tab']")].filter((el) => {
-        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-        return t.startsWith("1. 最寄りの情報") || t.startsWith("2. 検索");
-      });
-
-      subtabBtns.forEach((btn) => {
-        if (!btn.classList.contains("gb-subtab-matched")) btn.classList.add("gb-subtab-matched");
-        const isActive =
-          btn.classList.contains("active") ||
-          btn.classList.contains("is-active") ||
-          btn.getAttribute("aria-selected") === "true" ||
-          btn.dataset.active === "true";
-        btn.classList.toggle("is-active", isActive);
-      });
-
-      const subtabParent = subtabBtns[0]?.parentElement;
-      if (subtabParent && !subtabParent.classList.contains("gb-subtabs-wrap")) {
-        subtabParent.classList.add("gb-subtabs-wrap");
-      }
-    } finally {
-      queueMicrotask(() => { syncing = false; });
+    const parent = subtabBtns[0].parentElement;
+    if (parent && !parent.classList.contains("gb-subtabs-wrap")) {
+      parent.classList.add("gb-subtabs-wrap");
     }
+
+    subtabBtns.forEach((btn) => {
+      if (!btn.classList.contains("gb-subtab-matched")) {
+        btn.classList.add("gb-subtab-matched");
+      }
+      const active =
+        btn.classList.contains("active") ||
+        btn.classList.contains("is-active") ||
+        btn.getAttribute("aria-selected") === "true" ||
+        btn.dataset.active === "true";
+      btn.classList.toggle("is-active", active);
+    });
   }
 
-  function scheduleSync() {
+  function scheduleApply() {
     if (timer) return;
     timer = setTimeout(() => {
       timer = null;
-      syncConfirmWithReportTheme();
-    }, 120);
-  }
-
-  function boot() {
-    syncConfirmWithReportTheme();
-    window.addEventListener("resize", scheduleSync, { passive: true });
-    document.addEventListener("click", scheduleSync, true);
+      applySubtabClasses();
+    }, 80);
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
+    document.addEventListener("DOMContentLoaded", applySubtabClasses);
   } else {
-    boot();
+    applySubtabClasses();
   }
+  window.addEventListener("resize", scheduleApply, { passive: true });
+  document.addEventListener("click", scheduleApply, true);
 })();
 /* gb-confirm-subtabs-match-report-js-end */
   </script>

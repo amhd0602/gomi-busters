@@ -548,6 +548,13 @@
         opacity: 1 !important;
       }
 /* gb-ad-slot-end */
+    /* gb-brand-reload-start */
+      .gb-brand-reload {
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+/* gb-brand-reload-end */
     </style>
 </head>
 <body>
@@ -2042,6 +2049,72 @@
   window.addEventListener("hashchange", scheduleEnsure);
 })();
 /* gb-ad-slot-js-end */
+/* gb-brand-reload-js-start */
+(() => {
+  const ATTR = "data-gb-brand-reload";
+
+  function isNavTab(el) {
+    const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+    return t === "報告" || t === "確認" || t === "設定";
+  }
+
+  function findBrandTargets() {
+    const header = document.querySelector("header") || document.body.firstElementChild;
+    if (!header) return [];
+
+    const targets = new Set();
+    const nodes = [...header.querySelectorAll("a, button, div, span, h1, img, svg")];
+
+    for (const el of nodes) {
+      if (isNavTab(el) || el.closest("nav")) continue;
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      const alt = (el.getAttribute("alt") || "").trim();
+      const aria = (el.getAttribute("aria-label") || "").trim();
+
+      if (
+        txt === "ゴミバスターズ" ||
+        alt.includes("ゴミバスターズ") ||
+        aria.includes("ゴミバスターズ") ||
+        (el.tagName === "IMG" && el.getBoundingClientRect().left < 220)
+      ) {
+        const container = el.closest("a, button, [data-brand], .brand, .logo") || el;
+        if (!isNavTab(container)) targets.add(container);
+      }
+    }
+
+    return [...targets];
+  }
+
+  function triggerReload(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    window.location.reload();
+  }
+
+  function bindBrandReload() {
+    const targets = findBrandTargets();
+    for (const el of targets) {
+      if (el.getAttribute(ATTR) === "1") continue;
+      el.setAttribute(ATTR, "1");
+      el.classList.add("gb-brand-reload");
+      if (!el.hasAttribute("role")) el.setAttribute("role", "button");
+      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "0");
+      el.setAttribute("title", "再読み込み");
+      el.addEventListener("click", triggerReload);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") triggerReload(e);
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindBrandReload);
+  } else {
+    bindBrandReload();
+  }
+  setTimeout(bindBrandReload, 300);
+})();
+/* gb-brand-reload-js-end */
   </script>
 </body>
 </html>

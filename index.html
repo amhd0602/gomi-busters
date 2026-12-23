@@ -2491,5 +2491,51 @@
 })();
 /* gb-minpoke-confirm-js-end */
   </script>
+<style id="gb-hide-stats-style">
+  body.gb-mode-confirm .stats,
+  body.gb-mode-confirm .summary-grid,
+  body.gb-mode-confirm [class*="stat"],
+  body.gb-mode-confirm [class*="summary"] {
+    display: none !important;
+  }
+</style>
+<script id="gb-hide-stats-script">
+(() => {
+  const LABELS = ["総報告数", "未対応", "審査対象", "回収完了"];
+
+  function hideStatCards() {
+    if (!document.body.classList.contains("gb-mode-confirm")) return;
+    const candidates = document.querySelectorAll("section, div, ul, dl");
+    for (const el of candidates) {
+      if (el.id === "viewer-map" || el.closest("#viewer-map, header, nav, footer")) continue;
+      const txt = (el.textContent || "").replace(/\s+/g, " ");
+      const hits = LABELS.filter((k) => txt.includes(k)).length;
+      if (hits >= 2 && el.querySelectorAll("div, article, li, dl").length <= 16) {
+        const rect = el.getBoundingClientRect();
+        if (rect.height > 0 && rect.height < 260) {
+          el.style.setProperty("display", "none", "important");
+        }
+      }
+    }
+  }
+
+  let timer = null;
+  const schedule = () => {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      hideStatCards();
+    }, 100);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(hideStatCards, 200));
+  } else {
+    setTimeout(hideStatCards, 200);
+  }
+  document.addEventListener("click", schedule, true);
+  window.addEventListener("resize", schedule, { passive: true });
+})();
+</script>
 </body>
 </html>

@@ -244,6 +244,31 @@
     .viewer-search-panel.is-active {
       display: block;
     }
+    /* gb-radius-chips */
+    .gb-radius-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 4px 0 10px;
+    }
+    .gb-radius-bar.is-visible { display: flex; }
+    .gb-radius-label { font-size: 12px; color: var(--muted, #475569); margin-right: 2px; }
+    .gb-radius-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line, #cbd5e1);
+      background: #ffffff;
+      color: var(--ink, #0f172a);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .gb-radius-chip.is-active {
+      background: var(--accent, #0284c7);
+      border-color: var(--accent, #0284c7);
+      color: #ffffff;
+    }
 </style>
 </head>
 <body>
@@ -410,6 +435,13 @@
         <button id="subtab-search" class="viewer-subtab-btn" type="button" role="tab" aria-selected="false" onclick="ViewerSubtabs.switchTo('search')">2. 検索</button>
       </div>
               <div id="viewer-gps-status" class="gps-status-bar">現在地：未取得</div>
+      <div id="viewer-radius-bar" class="gb-radius-bar" role="group" aria-label="表示範囲の切り替え">
+        <span class="gb-radius-label">範囲:</span>
+        <button class="gb-radius-chip" type="button" data-radius="0.5" onclick="ViewerGpsGate.setRadius(0.5)">500m</button>
+        <button class="gb-radius-chip is-active" type="button" data-radius="1" onclick="ViewerGpsGate.setRadius(1)">1km</button>
+        <button class="gb-radius-chip" type="button" data-radius="all" onclick="ViewerGpsGate.setRadius('all')">全件</button>
+      </div>
+
       <div id="viewer-gps-gate" class="gps-gate" role="status" aria-live="polite">
         <div class="gps-gate-title">最寄りのごみ情報を表示するにはGPSが必要です</div>
         <div id="viewer-gps-gate-msg" class="gps-gate-desc">地図と周辺表示をロックしています。位置情報を許可すると最寄り順に表示されます。</div>
@@ -1048,6 +1080,7 @@
       let coords = null;
       let status = "idle"; // idle | loading | granted | denied | error
       let lastError = "";
+      let radiusKm = 1; // 0.5 | 1 | 'all'
 
       function distanceKm(lat1, lon1, lat2, lon2) {
         if ([lat1, lon1, lat2, lon2].some(v => typeof v !== "number" || Number.isNaN(v))) return null;
@@ -1068,6 +1101,7 @@
         const granted = status === "granted" && !!coords;
 
         if (gate) gate.classList.toggle("is-visible", !granted);
+        applyRadiusUi();
         if (mapEl) mapEl.style.display = granted ? "" : "none";
 
         if (statusEl) {
@@ -1190,7 +1224,40 @@
         }
       });
 
-      return { request, applyGateUi, sortAndTagItems, getCoords: () => coords };
+      
+      function applyRadiusUi() {
+        const bar = document.getElementById("viewer-radius-bar");
+        const isNearby = !window.ViewerSubtabs || window.ViewerSubtabs.getCurrent() === "nearby";
+        const granted = status === "granted" && !!coords;
+        if (bar) bar.classList.toggle("is-visible", isNearby && granted);
+        document.querySelectorAll("#viewer-radius-bar .gb-radius-chip").forEach(btn => {
+          const val = btn.getAttribute("data-radius");
+          const active = String(radiusKm) === val;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-pressed", String(active));
+        });
+      }
+
+      function setRadius(nextRadius) {
+        radiusKm = nextRadius === "all" ? "all" : Number(nextRadius);
+        applyRadiusUi();
+        applyGateUi();
+        if (window.ViewerApp && typeof window.ViewerApp.render === "function") {
+          window.ViewerApp.render();
+        }
+      }
+
+      function filterByRadius(items) {
+        if (!Array.isArray(items)) return items;
+        const tagged = sortAndTagItems(items);
+        if (!coords || radiusKm === "all") return tagged;
+        return tagged.filter(item => {
+          const d = item && typeof item._distanceKm === "number" ? item._distanceKm : null;
+          return d !== null && d <= radiusKm;
+        });
+      }
+
+      return { request, applyGateUi, applyRadiusUi, setRadius, sortAndTagItems, filterByRadius, getRadius: () => radiusKm, getCoords: () => coords };
     })();
 
     const ViewerSubtabs = (() => {
@@ -1289,6 +1356,8 @@
           }
         } else {
           if (gpsStatus) gpsStatus.classList.add("is-hidden");
+          const rBar = document.getElementById("viewer-radius-bar");
+          if (rBar) rBar.classList.remove("is-visible");
           if (gpsGate) gpsGate.classList.remove("is-visible");
           if (mapEl) mapEl.style.display = "none";
         }

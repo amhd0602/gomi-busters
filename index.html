@@ -232,6 +232,18 @@
     .viewer-pane.is-hidden {
       display: none !important;
     }
+    /* gb-viewer-top-tabs */
+    .viewer-search-panel {
+      display: none;
+      padding: 12px;
+      border: 1px solid var(--line, #cbd5e1);
+      border-radius: 12px;
+      background: #ffffff;
+      margin-bottom: 12px;
+    }
+    .viewer-search-panel.is-active {
+      display: block;
+    }
 </style>
 </head>
 <body>
@@ -1183,21 +1195,72 @@
 
     const ViewerSubtabs = (() => {
       let current = "nearby";
+      let searchPanel = null;
+      let movedControls = [];
 
-      function findSearchBar() {
+      function ensureTopPlacement() {
+        const subtabs = document.getElementById("viewer-subtabs");
         const searchInput = document.getElementById("search");
-        if (!searchInput) return null;
-        return searchInput.closest(".toolbar, .filters, .viewer-controls, .row, form, section") || searchInput.parentElement;
+        if (!subtabs) return;
+
+        // 確認タブのコンテナを特定して最上部へ配置
+        const viewerRoot =
+          subtabs.closest(".gb-viewer, #view-confirm, #view-viewer, [data-view='viewer'], [data-view='confirm']") ||
+          subtabs.parentElement;
+
+        if (viewerRoot && viewerRoot.firstElementChild !== subtabs) {
+          viewerRoot.insertBefore(subtabs, viewerRoot.firstElementChild);
+        }
+
+        // 赤枠のコントロール群（検索・絞り込み・JSON取り込む・サンプルに戻す）を 2. 検索 パネルへ集約
+        if (!searchPanel && viewerRoot) {
+          searchPanel = document.createElement("div");
+          searchPanel.id = "viewer-search-panel";
+          searchPanel.className = "viewer-search-panel";
+          subtabs.insertAdjacentElement("afterend", searchPanel);
+
+          const targets = new Set();
+          if (searchInput) {
+            const bar = searchInput.closest(".toolbar, .filters, .filter-bar, .viewer-controls, .search-bar");
+            if (bar && viewerRoot.contains(bar) && !bar.contains(subtabs)) {
+              targets.add(bar);
+            }
+          }
+          viewerRoot.querySelectorAll("select, input[type='search'], button").forEach(el => {
+            if (el.closest("#viewer-subtabs")) return;
+            if (el.closest("#viewer-map")) return;
+            const text = (el.textContent || "").trim();
+            if (
+              el.tagName === "SELECT" ||
+              el.id === "search" ||
+              text.includes("JSONを取り込む") ||
+              text.includes("サンプルに戻す")
+            ) {
+              const container = el.closest(".filter-group, .control-item") || el;
+              if (![...targets].some(t => t.contains(container))) {
+                targets.add(container);
+              }
+            }
+          });
+
+          targets.forEach(el => {
+            if (el.parentElement) {
+              movedControls.push({ el, parent: el.parentElement, next: el.nextSibling });
+              searchPanel.appendChild(el);
+            }
+          });
+        }
       }
 
       function switchTo(mode) {
+        ensureTopPlacement();
         current = mode === "search" ? "search" : "nearby";
+
         const nearbyBtn = document.getElementById("subtab-nearby");
         const searchBtn = document.getElementById("subtab-search");
         const gpsStatus = document.getElementById("viewer-gps-status");
         const gpsGate = document.getElementById("viewer-gps-gate");
         const mapEl = document.getElementById("viewer-map");
-        const searchBar = findSearchBar();
 
         if (nearbyBtn) {
           const active = current === "nearby";
@@ -1210,9 +1273,12 @@
           searchBtn.setAttribute("aria-selected", String(active));
         }
 
+        if (searchPanel) {
+          searchPanel.classList.toggle("is-active", current === "search");
+        }
+
         if (current === "nearby") {
           if (gpsStatus) gpsStatus.classList.remove("is-hidden");
-          if (searchBar) searchBar.classList.add("is-hidden");
           if (window.ViewerGpsGate) {
             if (typeof window.ViewerGpsGate.applyGateUi === "function") {
               window.ViewerGpsGate.applyGateUi();
@@ -1225,7 +1291,6 @@
           if (gpsStatus) gpsStatus.classList.add("is-hidden");
           if (gpsGate) gpsGate.classList.remove("is-visible");
           if (mapEl) mapEl.style.display = "none";
-          if (searchBar) searchBar.classList.remove("is-hidden");
         }
       }
 

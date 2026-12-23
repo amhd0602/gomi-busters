@@ -352,6 +352,89 @@
         cursor: pointer;
       }
 /* gb-detail-modal-end */
+    /* gb-status-and-settings-start */
+      /* ステータスバッジ色分け */
+      .badge[data-status="open"],
+      .badge[data-status="pending"],
+      .badge[data-status="unhandled"],
+      .gb-status-open,
+      #list .item .badge[data-status="open"],
+      #list .item .badge[data-status="unhandled"] {
+        background: #fee2e2 !important;
+        color: #991b1b !important;
+        border: 1px solid #fca5a5 !important;
+      }
+      .badge[data-status="review"],
+      .badge[data-status="in_progress"],
+      .gb-status-review,
+      #list .item .badge[data-status="review"] {
+        background: #fef3c7 !important;
+        color: #92400e !important;
+        border: 1px solid #fcd34d !important;
+      }
+      .badge[data-status="resolved"],
+      .badge[data-status="done"],
+      .gb-status-resolved,
+      #list .item .badge[data-status="resolved"] {
+        background: #dcfce7 !important;
+        color: #166534 !important;
+        border: 1px solid #86efac !important;
+      }
+
+      /* 設定タブ用パネル */
+      #gb-settings-panel {
+        display: none;
+        padding: 16px;
+        gap: 12px;
+      }
+      #gb-settings-panel.is-active {
+        display: block;
+      }
+      .gb-settings-card {
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+      }
+      .gb-settings-card h3 {
+        margin: 0 0 6px;
+        font-size: 15px;
+      }
+      .gb-settings-card p {
+        margin: 0 0 10px;
+        font-size: 13px;
+        color: #475569;
+      }
+      .gb-settings-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-top: 1px solid #e2e8f0;
+        font-size: 13px;
+      }
+      .gb-settings-row:first-of-type {
+        border-top: 0;
+      }
+      .gb-settings-btn {
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #0f172a;
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .gb-settings-btn.danger {
+        border-color: #fca5a5;
+        background: #fef2f2;
+        color: #991b1b;
+      }
+/* gb-status-and-settings-end */
     </style>
 </head>
 <body>
@@ -1070,7 +1153,7 @@
             <div class="item ${r.id === selectedId ? "active" : ""}" data-id="${r.id}" style="background-image:url(&quot;${escAttr(imgSrc)}&quot;);">
               <div class="item-top">
                 <strong>${r.id} · ${catDisplay(r)}</strong>
-                <span class="badge">${STATUS_LABELS[r.status] || r.status}</span>
+                <span class="badge" data-status="${r.status}">${STATUS_LABELS[r.status] || r.status}</span>
               </div>
               <div class="gb-scale">規模: ${scaleLabel(r)}</div>
             </div>
@@ -1090,7 +1173,7 @@
         el.innerHTML = `
           <div class="item-top">
             <h2>${r.id}：${catDisplay(r)}</h2>
-            <span class="badge">${STATUS_LABELS[r.status] || r.status}</span>
+            <span class="badge" data-status="${r.status}">${STATUS_LABELS[r.status] || r.status}</span>
           </div>
           <div class="sub">${r.place}（エリア ${r.area_code}）</div>
           <div class="meta">
@@ -1514,6 +1597,149 @@
         if (backdrop) backdrop.classList.remove("is-open");
       }
 /* gb-detail-modal-js-end */
+/* gb-status-and-settings-js-start */
+(() => {
+  const STATUS_CLASS_MAP = [
+    { keys: ["未対応", "open", "pending", "unhandled"], cls: "gb-status-open" },
+    { keys: ["確認中", "review", "in_progress"], cls: "gb-status-review" },
+    { keys: ["回収完了", "resolved", "done"], cls: "gb-status-resolved" },
+  ];
+
+  function paintStatusBadges() {
+    document.querySelectorAll(".badge, [data-status]").forEach((el) => {
+      if (el.matches(".item, [data-report-id]")) return;
+      const rawStatus = (el.getAttribute("data-status") || "").trim();
+      const label = (el.textContent || "").trim();
+      el.classList.remove("gb-status-open", "gb-status-review", "gb-status-resolved");
+      for (const entry of STATUS_CLASS_MAP) {
+        if (entry.keys.includes(rawStatus) || entry.keys.some((k) => label.includes(k))) {
+          el.classList.add(entry.cls);
+          if (!rawStatus) el.setAttribute("data-status", entry.keys[1]);
+          break;
+        }
+      }
+    });
+  }
+
+  function ensureSettingsTab() {
+    const header = document.querySelector("header") || document.body;
+    const confirmBtn = [...header.querySelectorAll("button, a, [role='tab']")].find(
+      (el) => (el.textContent || "").trim() === "確認"
+    );
+    if (!confirmBtn || !confirmBtn.parentElement) return;
+
+    let settingsBtn = document.getElementById("gb-tab-settings");
+    if (!settingsBtn) {
+      settingsBtn = document.createElement("button");
+      settingsBtn.id = "gb-tab-settings";
+      settingsBtn.type = "button";
+      settingsBtn.className = confirmBtn.className;
+      settingsBtn.textContent = "設定";
+      confirmBtn.insertAdjacentElement("afterend", settingsBtn);
+    }
+
+    let panel = document.getElementById("gb-settings-panel");
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "gb-settings-panel";
+      panel.setAttribute("aria-label", "設定");
+      panel.innerHTML = `
+        <div class="gb-settings-card">
+          <h3>表示・位置情報</h3>
+          <p>確認タブの初期表示や GPS 取得状態を確認できます。</p>
+          <div class="gb-settings-row">
+            <span>現在地の再取得</span>
+            <button type="button" class="gb-settings-btn" id="gb-settings-gps">GPSを更新</button>
+          </div>
+          <div class="gb-settings-row">
+            <span>最寄り範囲の既定値</span>
+            <button type="button" class="gb-settings-btn" id="gb-settings-radius-1km">1km に切替</button>
+          </div>
+        </div>
+        <div class="gb-settings-card">
+          <h3>データ管理</h3>
+          <p>ローカル保存された報告データやキャッシュの操作です。</p>
+          <div class="gb-settings-row">
+            <span>表示の最新化</span>
+            <button type="button" class="gb-settings-btn" id="gb-settings-rerender">再描画</button>
+          </div>
+          <div class="gb-settings-row">
+            <span>ローカル保存をリセット</span>
+            <button type="button" class="gb-settings-btn danger" id="gb-settings-reset">リセット</button>
+          </div>
+        </div>
+      `;
+      (header.nextElementSibling || document.body).insertAdjacentElement("beforebegin", panel);
+
+      panel.querySelector("#gb-settings-gps")?.addEventListener("click", () => {
+        if (window.ViewerGpsGate && typeof window.ViewerGpsGate.request === "function") {
+          window.ViewerGpsGate.request();
+        }
+      });
+      panel.querySelector("#gb-settings-radius-1km")?.addEventListener("click", () => {
+        if (window.ViewerGpsGate && typeof window.ViewerGpsGate.setRadius === "function") {
+          window.ViewerGpsGate.setRadius(1);
+        }
+      });
+      panel.querySelector("#gb-settings-rerender")?.addEventListener("click", () => {
+        if (window.ViewerApp && typeof window.ViewerApp.render === "function") {
+          window.ViewerApp.render();
+        }
+        paintStatusBadges();
+      });
+      panel.querySelector("#gb-settings-reset")?.addEventListener("click", () => {
+        if (!confirm("ローカル保存データをリセットしますか？")) return;
+        localStorage.clear();
+        location.reload();
+      });
+    }
+
+    const navSiblings = [...confirmBtn.parentElement.querySelectorAll("button, a, [role='tab']")];
+    const setActiveTab = (mode) => {
+      const isSettings = mode === "settings";
+      panel.classList.toggle("is-active", isSettings);
+      settingsBtn.classList.toggle("active", isSettings);
+      settingsBtn.setAttribute("aria-selected", String(isSettings));
+      document.querySelectorAll("main, [data-view], [data-page]").forEach((sec) => {
+        if (sec === panel || sec.contains(panel)) return;
+        const label = (sec.id || sec.dataset.view || sec.dataset.page || "").toLowerCase();
+        if (label.includes("settings")) {
+          sec.style.display = isSettings ? "" : "none";
+        } else if (isSettings) {
+          sec.dataset.gbPrevDisplay = sec.style.display;
+          sec.style.display = "none";
+        } else if ("gbPrevDisplay" in sec.dataset) {
+          sec.style.display = sec.dataset.gbPrevDisplay;
+          delete sec.dataset.gbPrevDisplay;
+        }
+      });
+    };
+
+    settingsBtn.addEventListener("click", () => setActiveTab("settings"));
+    navSiblings.forEach((btn) => {
+      if (btn === settingsBtn) return;
+      btn.addEventListener("click", () => setActiveTab("other"));
+    });
+  }
+
+  function boot() {
+    ensureSettingsTab();
+    paintStatusBadges();
+    if ("MutationObserver" in window) {
+      new MutationObserver(() => {
+        ensureSettingsTab();
+        paintStatusBadges();
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+/* gb-status-and-settings-js-end */
   </script>
 </body>
 </html>

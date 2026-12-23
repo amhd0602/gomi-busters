@@ -3308,5 +3308,50 @@
   }, 80), true);
 })();
 </script>
+<script id="gb-brand-reload-top-js">
+(() => {
+  function topPageUrl() {
+    return `${location.origin}${location.pathname}${location.search}`;
+  }
+
+  function reloadToTop(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+    }
+    const targetUrl = topPageUrl();
+    try {
+      history.replaceState(null, "", targetUrl);
+    } catch (_) {}
+    document.body.classList.add("gb-mode-confirm");
+    location.replace(targetUrl);
+  }
+
+  function bindTopReload() {
+    const header = document.querySelector("header") || document.body.firstElementChild;
+    if (!header) return;
+    const brand =
+      header.querySelector("[data-gb-brand-reload]") ||
+      header.querySelector(".gb-brand-centered") ||
+      [...header.querySelectorAll("a, button, div, h1")].find((el) =>
+        (el.textContent || "").includes("ゴミバスターズ")
+      );
+    if (!brand) return;
+    brand.classList.add("gb-brand-centered");
+    if (brand.dataset.gbTopReloadBound === "1") return;
+    brand.dataset.gbTopReloadBound = "1";
+    brand.addEventListener("click", reloadToTop, true);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindTopReload);
+  } else {
+    bindTopReload();
+  }
+  setTimeout(bindTopReload, 200);
+  document.addEventListener("click", () => setTimeout(bindTopReload, 80), true);
+})();
+</script>
 </body>
 </html>

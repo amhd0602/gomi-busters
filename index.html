@@ -1892,64 +1892,62 @@
 /* gb-status-and-settings-js-end */
 /* gb-confirm-subtabs-match-report-js-start */
 (() => {
+  let syncing = false;
+  let timer = null;
+
   function syncConfirmWithReportTheme() {
-    const allButtons = [...document.querySelectorAll("button, [role='tab']")];
-    const stepBtn = allButtons.find((el) => /^1\s*カメラ/.test((el.textContent || "").trim()));
-    const subtabBtns = allButtons.filter((el) => {
-      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
-      return t.startsWith("1. 最寄りの情報") || t.startsWith("2. 検索");
-    });
+    if (syncing) return;
+    syncing = true;
+    try {
+      const allButtons = [...document.querySelectorAll("button, [role='tab']")];
+      const stepBtn = allButtons.find((el) => /^1\s*カメラ/.test((el.textContent || "").trim()));
+      const subtabBtns = allButtons.filter((el) => {
+        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+        return t.startsWith("1. 最寄りの情報") || t.startsWith("2. 検索");
+      });
 
-    const root = document.documentElement;
-    if (stepBtn) {
-      const cs = getComputedStyle(stepBtn);
-      const radius = cs.borderRadius;
-      if (radius && radius !== "0px") root.style.setProperty("--step-radius", radius);
-
-      const activeStep =
-        allButtons.find((el) => /^\d+\s*カメラ/.test((el.textContent || "").trim()) && (el.classList.contains("active") || el.getAttribute("aria-selected") === "true")) ||
-        stepBtn;
-      const acs = getComputedStyle(activeStep);
-      if (acs.backgroundColor) root.style.setProperty("--step-active-bg", acs.backgroundColor);
-      if (acs.borderColor) root.style.setProperty("--step-active-border", acs.borderColor);
-      if (acs.color) root.style.setProperty("--step-active-ink", acs.color);
-
-      const stepContainer = stepBtn.closest("nav, [role='tablist'], .steps, .stepper") || stepBtn.parentElement;
-      if (stepContainer) {
-        const w = stepContainer.getBoundingClientRect().width;
-        if (w > 240) root.style.setProperty("--report-max-w", `${Math.round(w)}px`);
+      const root = document.documentElement;
+      if (stepBtn) {
+        const cs = getComputedStyle(stepBtn);
+        if (cs.borderRadius && cs.borderRadius !== "0px") {
+          root.style.setProperty("--step-radius", cs.borderRadius);
+        }
+        const activeStep =
+          allButtons.find((el) => /^\d+\s*カメラ/.test((el.textContent || "").trim()) && (el.classList.contains("active") || el.getAttribute("aria-selected") === "true")) ||
+          stepBtn;
+        const acs = getComputedStyle(activeStep);
+        if (acs.backgroundColor) root.style.setProperty("--step-active-bg", acs.backgroundColor);
+        if (acs.borderColor) root.style.setProperty("--step-active-border", acs.borderColor);
+        if (acs.color) root.style.setProperty("--step-active-ink", acs.color);
       }
+
+      subtabBtns.forEach((btn) => {
+        if (!btn.classList.contains("gb-subtab-matched")) btn.classList.add("gb-subtab-matched");
+        const isActive = btn.classList.contains("active") || btn.getAttribute("aria-selected") === "true";
+        btn.classList.toggle("is-active", isActive);
+      });
+
+      const subtabParent = subtabBtns[0]?.parentElement;
+      if (subtabParent && !subtabParent.classList.contains("gb-subtabs-wrap")) {
+        subtabParent.classList.add("gb-subtabs-wrap");
+      }
+    } finally {
+      queueMicrotask(() => { syncing = false; });
     }
+  }
 
-    const reportContainer =
-      document.querySelector("[data-report-step], .report-step, #report-panel, #step-panel, form") ||
-      (stepBtn ? stepBtn.closest("section, main, .card, .panel") : null);
-    if (reportContainer) {
-      const rw = reportContainer.getBoundingClientRect().width;
-      if (rw > 240) root.style.setProperty("--report-max-w", `${Math.round(rw)}px`);
-    }
-
-    subtabBtns.forEach((btn) => {
-      btn.classList.add("gb-subtab-matched");
-      const isActive = btn.classList.contains("active") || btn.getAttribute("aria-selected") === "true";
-      btn.classList.toggle("is-active", isActive);
-    });
-
-    const subtabParent = subtabBtns[0]?.parentElement;
-    if (subtabParent) subtabParent.classList.add("gb-subtabs-wrap");
+  function scheduleSync() {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      syncConfirmWithReportTheme();
+    }, 120);
   }
 
   function boot() {
     syncConfirmWithReportTheme();
-    window.addEventListener("resize", syncConfirmWithReportTheme, { passive: true });
-    if ("MutationObserver" in window) {
-      new MutationObserver(syncConfirmWithReportTheme).observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["class", "aria-selected", "style"],
-      });
-    }
+    window.addEventListener("resize", scheduleSync, { passive: true });
+    document.addEventListener("click", scheduleSync, true);
   }
 
   if (document.readyState === "loading") {

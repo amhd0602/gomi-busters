@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gomi Busters Camera Flow (Step 3 Map)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    body { font-family: -apple-system, sans-serif; margin: 0; background: #f4f6f5; color: #16201c; }
+    header { background: #fff; border-bottom: 1px solid #d6dfd9; padding: 12px 20px; display: flex; gap: 10px; align-items: center; }
+    main { max-width: 820px; margin: 20px auto; padding: 0 16px; }
+    .card { background: #fff; border: 1px solid #d6dfd9; border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+    .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .step { border: 1px solid #d6dfd9; border-radius: 8px; padding: 8px; background: #fff; font-weight: 700; cursor: pointer; }
+    .step.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .cam-box { background: #0f172a; border-radius: 10px; overflow: hidden; min-height: 220px; display: flex; align-items: center; justify-content: center; }
+    video, img { width: 100%; max-height: 320px; object-fit: cover; display: none; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-top: 10px; }
+    select { width: 100%; padding: 8px; border: 1px solid #d6dfd9; border-radius: 8px; margin-top: 4px; background: #fff; }
+    .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .recovery-row { display: none; gap: 8px; margin-top: 10px; flex-wrap: wrap; padding: 10px; border-radius: 8px; background: #fff7ed; border: 1px solid #fed7aa; }
+    button.btn { padding: 9px 14px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #fff; font-weight: 600; cursor: pointer; }
+    button.btn.sec { background: #fff; color: #16201c; border-color: #d6dfd9; }
+    button.btn.warn { background: #b45309; border-color: #b45309; color: #fff; }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .msg { font-size: 13px; color: #5a6962; margin-top: 8px; }
+    .err-box { display: none; margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: #fee2e2; color: #991b1b; font-size: 13px; }
+    .meter-wrap { margin: 12px 0; padding: 12px; border: 1px solid #d6dfd9; border-radius: 10px; background: #f8faf9; }
+    .meter-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .meter-track { width: 100%; height: 12px; border-radius: 999px; background: #dce5e0; overflow: hidden; }
+    .meter-fill { width: 0%; height: 100%; background: #0f766e; transition: width 0.35s ease; }
+    .map-shell { position: relative; border: 1px solid #d6dfd9; border-radius: 10px; overflow: hidden; height: 280px; background: #e8efec; margin-top: 10px; }
+    #map { width: 100%; height: 100%; }
+    #map-fallback { display: none; width: 100%; height: 100%; }
+    .meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; font-size: 13px; }
+    .meta-item { background: #f8faf9; border: 1px solid #d6dfd9; border-radius: 8px; padding: 8px 10px; }
+    .meta-item span { display: block; color: #5a6962; font-size: 11px; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow: auto; }
+    .notice { display: none; margin: 10px 0; padding: 10px 12px; border-radius: 8px; font-size: 13px; border: 1px solid #fed7aa; background: #fff7ed; color: #9a3412; }
+    .notice.danger { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+    .notice.ok { border-color: #99f6e4; background: #f0fdfa; color: #115e59; }
+    details.json-box { margin-top: 12px; }
+    details.json-box summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #5a6962; }
+  </style>
+</head>
+<body>
+  <header><strong>Gomi Busters</strong><span>札幌市東区 01103</span></header>
+  <main>
+    <div class="stepper">
+      <button class="step active" data-s="1">1. 写真を撮る</button>
+      <button class="step" data-s="2">2. 位置情報分析</button>
+      <button class="step" data-s="3">3. 情報確認</button>
+      <button class="step" data-s="4">4. 位置確定</button>
+    </div>
+
+    <div class="card" id="s1">
+      <h3>1. 写真を撮る</h3>
+      <div class="cam-box">
+        <video id="video" autoplay playsinline muted></video>
+        <img id="preview" alt="撮影画像" />
+      </div>
+      <canvas id="canvas" style="display:none;"></canvas>
+      <div class="row">
+        <button class="btn" id="start-btn" type="button" onclick="startCam('environment')">カメラを起動</button>
+        <button class="btn" id="shot-btn" type="button" onclick="takeShot()" disabled>シャッター</button>
+        <button class="btn sec" id="retake-btn" type="button" onclick="retake()" disabled>撮り直す</button>
+        </div>
+
+      <div class="err-box" id="err-box"></div>
+
+      <div class="recovery-row" id="recovery-row">
+        <button class="btn warn" type="button" onclick="retrySameFacing()">再試行</button>
+        </div>
+
+      <label for="cat">ごみ種別</label>
+      <select id="cat" onchange="toggleOtherCategory()">
+        <option value="can_bottle">空き缶・ペットボトル</option>
+        <option value="plastic">プラスチック</option>
+        <option value="burnable">可燃ごみ</option>
+        <option value="illegal_dump">不法投棄</option>
+        <option value="other">その他</option>
+      </select>
+      <div id="cat-other-wrap" style="display:none;margin-top:6px;">
+        <label for="cat-other">その他のごみ種別（自由記述）</label>
+        <input id="cat-other" type="text" placeholder="例：粗大ごみ、金属片、バッテリーなど" maxlength="60"
+               style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #d6dfd9;border-radius:8px;margin-top:4px;" />
+      </div>
+
+      <label>規模（回収に必要な人数の目安）</label>
+      <select id="scale">
+        <option value="solo">小規模（1人目安）</option>
+        <option value="pair">中規模（2人目安）</option>
+        <option value="crew">大規模（3人以上）</option>
+        <option value="municipal">行政・専門対応</option>
+      </select>
+
+      <div class="row">
+        <button class="btn" type="button" onclick="go(2)">次へ</button>
+      </div>
+    </div>
+
+    <div class="card" id="s2" style="display:none;">
+      <h3>2. 位置情報分析</h3>
+      <div class="meter-wrap">
+        <div class="meter-head">
+          <span id="meter-label">進捗度メーター：待機中</span>
+          <span id="meter-pct">0%</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="meter-fill"></div>
+        </div>
+      </div>
+      <p class="msg" id="geo-msg">撮影時GPS・端末現在地・01103 を照合中...</p>
+      <div class="row">
+        <button class="btn sec" type="button" onclick="go(1)">戻る</button>
+        <button class="btn sec" type="button" onclick="runGeoAnalysis()">再分析</button>
+        <button class="btn" id="to-s3-btn" type="button" onclick="go(3)">次へ</button>
+      </div>
+    </div>
+
+    <div class="card" id="s3" style="display:none;">
+      <h3>3. 情報確認</h3>
+      <p class="msg" id="confirm-geo">緯度: 43.0842 / 経度: 141.3714 / 補助: ///sapporo.east.park</p>
+
+      <div class="map-shell">
+        <div id="map"></div>
+        <canvas id="map-fallback" width="760" height="280"></canvas>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item"><span>位置ソース</span><strong id="meta-geo-src">候補座標</strong></div>
+        <div class="meta-item"><span>撮影ソース</span><strong id="meta-cap-src">none</strong></div>
+        <div class="meta-item"><span>ごみ種別 / 規模</span><strong id="meta-cat-scale">-</strong></div>
+        <div class="meta-item"><span>フォールバック</span><strong id="meta-fallback">false</strong></div>
+      </div>
+
+      <div class="row">
+        <button class="btn sec" type="button" onclick="go(2)">戻る</button>
+        <button class="btn sec" type="button" onclick="syncMap(true)">マップ再センタリング</button>
+        <button class="btn" type="button" onclick="go(4)">次へ</button>
+      </div>
+    </div>
+
+    <div class="card" id="s4" style="display:none;">
+      <h3>4. 位置確定・送信確認</h3>
+      <div class="meta-grid">
+        <div class="meta-item"><span>撮影状態</span><strong id="s4-capture-label">-</strong></div>
+        <div class="meta-item"><span>撮影日時</span><strong id="s4-captured-at">-</strong></div>
+        <div class="meta-item"><span>ごみ種別 / 規模</span><strong id="s4-cat-scale">-</strong></div>
+        <div class="meta-item"><span>座標 / エリア</span><strong id="s4-coords">-</strong></div>
+      </div>
+      <div class="notice" id="s4-notice"></div>
+      <details class="json-box">
+        <summary>JSON ペイロードを表示（開発・確認用）</summary>
+        <pre id="out"></pre>
+      </details>
+      <div class="row">
+        <button class="btn sec" type="button" onclick="go(3)">戻る</button>
+        <button class="btn" id="submit-btn" type="button" onclick="confirmSubmission()">送信</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    let stream = null;
+    let activeFacing = "environment";
+    let usedFallbackFacing = false;
+    let captureSource = null;
+    let capturedAt = null;
+    let liveCoords = null;
+    let geoTimer = null;
+    let geoProgress = 0;
+    let submissionStatus = "pending";
+
+    let leafletMap = null;
+    let markerLayer = null;
+    let accuracyLayer = null;
+
+    const DEFAULT_COORDS = { lat: 43.0842, lng: 141.3714, accuracy_m: 35 };
+
+    const ERROR_HINTS = {
+      NotAllowedError: "権限が拒否されました。iOS の「設定 > Safari > カメラ」を確認してください。",
+      SecurityError: "HTTPS または localhost ではないためブロックされました。HTTPS トンネル経由で開いてください。",
+      NotFoundError: "利用可能なカメラが見つかりません。",
+      NotReadableError: "他のアプリやタブがカメラを使用中の可能性があります。",
+      OverconstrainedError: "指定したカメラ向きに非対応です。前面カメラでの再試行をお試しください。"
+    };
+
+    function getActiveCoords() {
+      return liveCoords ?? DEFAULT_COORDS;
+    }
+
+    function setMeter(pct, label) {
+      geoProgress = pct;
+      document.getElementById("meter-fill").style.width = pct + "%";
+      document.getElementById("meter-pct").textContent = pct + "%";
+      document.getElementById("meter-label").textContent = "進捗度メーター：" + label;
+    }
+
+    function showError(err, allowFacingFallback = true) {
+      const box = document.getElementById("err-box");
+      const name = err?.name || "UnknownError";
+      const hint = ERROR_HINTS[name] || (err?.message || "カメラ起動に失敗しました。");
+      box.style.display = "block";
+      box.innerHTML = `<strong>${name}</strong>: ${hint}`;
+
+      const row = document.getElementById("recovery-row");
+      row.style.display = "flex";
+      fallbackBtn.textContent = activeFacing === "environment"
+        ? "インカメラで再試行"
+        : "外カメラに戻して再試行";
+      fallbackBtn.style.display = allowFacingFallback ? "inline-block" : "none";
+    }
+
+    function clearError() {
+      const box = document.getElementById("err-box");
+      box.style.display = "none";
+      box.textContent = "";
+      document.getElementById("recovery-row").style.display = "none";
+    }
+
+    async function startCam(targetFacing = "environment") {
+      stopCam();
+      clearError();
+      activeFacing = targetFacing;
+      usedFallbackFacing = targetFacing !== "environment";
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showError({ name: "SecurityError", message: "mediaDevices.getUserMedia 未対応環境です。" }, false);
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: activeFacing } },
+          audio: false
+        });
+        const v = document.getElementById("video");
+        v.srcObject = stream;
+        v.style.display = "block";
+        document.getElementById("preview").style.display = "none";
+        document.getElementById("shot-btn").disabled = false;
+        document.getElementById("retake-btn").disabled = true;
+        document.getElementById("cam-msg").textContent =
+          activeFacing === "environment"
+            ? "カメラ起動中。シャッターを押してください。"
+            : "前面カメラ（フォールバック）起動中。シャッターを押してください。";
+      } catch (e) {
+        showError(e, true);
+        document.getElementById("cam-msg").textContent = "カメラ起動に失敗しました。下の復旧操作をお試しください。";
+      }
+    }
+
+    async function retrySameFacing() { await startCam(activeFacing); }
+    async function retryOtherFacing() { await startCam(activeFacing === "environment" ? "user" : "environment"); }
+
+    function takeShot() {
+      const v = document.getElementById("video");
+      if (!v.videoWidth) return;
+      const c = document.getElementById("canvas");
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
+      c.getContext("2d").drawImage(v, 0, 0);
+      const img = document.getElementById("preview");
+      img.src = c.toDataURL("image/jpeg", 0.85);
+      img.style.display = "block";
+      stopCam();
+      clearError();
+      captureSource = usedFallbackFacing ? "live_camera_fallback_user" : "live_camera_environment";
+      capturedAt = new Date().toISOString();
+      readGeo();
+      document.getElementById("retake-btn").disabled = false;
+      document.getElementById("cam-msg").textContent = "撮影完了: " + capturedAt;
+    }
+
+    function simShot() {
+      stopCam();
+      clearError();
+      activeFacing = "environment";
+      usedFallbackFacing = false;
+      document.getElementById("preview").style.display = "none";
+      captureSource = "simulated_camera";
+      capturedAt = new Date().toISOString();
+      readGeo();
+      document.getElementById("retake-btn").disabled = false;
+      document.getElementById("cam-msg").textContent = "仮撮影を記録: " + capturedAt;
+    }
+
+    function retake() {
+      captureSource = null;
+      capturedAt = null;
+      startCam("environment");
+    }
+
+    function stopCam() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+      document.getElementById("video").style.display = "none";
+      document.getElementById("shot-btn").disabled = true;
+    }
+
+    function readGeo(onDone) {
+      if (!navigator.geolocation) {
+        if (onDone) onDone(false);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          liveCoords = {
+            lat: Number(pos.coords.latitude.toFixed(5)),
+            lng: Number(pos.coords.longitude.toFixed(5)),
+            accuracy_m: Math.round(pos.coords.accuracy)
+          };
+          if (onDone) onDone(true);
+        },
+        err => {
+          showError({ name: `Geo:${err.code}`, message: err.message || "位置情報取得に失敗しました。" }, false);
+          if (onDone) onDone(false);
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function runGeoAnalysis() {
+      if (geoTimer) clearInterval(geoTimer);
+      setMeter(15, "撮影メタデータ読込中...");
+      document.getElementById("geo-msg").textContent = "撮影時GPS・端末現在地・01103 を照合中...";
+
+      let step = 1;
+      geoTimer = setInterval(() => {
+        step += 1;
+        if (step === 2) setMeter(45, "端末現在地を取得中...");
+        if (step === 3) {
+          setMeter(75, "エリアコード 01103 と照合中...");
+          readGeo(() => {});
+        }
+        if (step >= 4) {
+          clearInterval(geoTimer);
+          geoTimer = null;
+          setMeter(100, "照合完了");
+          updateGeoTexts();
+        }
+      }, 320);
+    }
+
+    function updateGeoTexts() {
+      const c = getActiveCoords();
+      const accText = c.accuracy_m != null ? ` (±${c.accuracy_m}m)` : "";
+      document.getElementById("geo-msg").textContent = liveCoords
+        ? `端末GPS取得: ${c.lat}, ${c.lng}${accText} / 01103 照合済`
+        : `端末GPS未取得のため候補座標 (${c.lat}, ${c.lng}) を表示中 / 01103`;
+      document.getElementById("confirm-geo").textContent =
+        `緯度: ${c.lat} / 経度: ${c.lng}${accText} / 補助: ///sapporo.east.park`;
+
+      document.getElementById("meta-geo-src").textContent = liveCoords ? "端末GPS" : "候補座標 (01103)";
+      document.getElementById("meta-cap-src").textContent = captureSource ?? "none";
+      document.getElementById("meta-cat-scale").textContent =
+        `${getCategorySummary()} / ${document.getElementById("scale").value}`;
+      document.getElementById("meta-fallback").textContent = String(usedFallbackFacing);
+    }
+
+    function drawFallbackCanvas(coords) {
+      const mapEl = document.getElementById("map");
+      const canvas = document.getElementById("map-fallback");
+      mapEl.style.display = "none";
+      canvas.style.display = "block";
+
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = "#e2ece7";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#c5d4cd";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += 48) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += 48) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = Math.min(95, Math.max(24, (coords.accuracy_m || 35) * 1.1));
+
+      ctx.fillStyle = "rgba(15, 118, 110, 0.16)";
+      ctx.strokeStyle = "#0f766e";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = "#16201c";
+      ctx.font = "600 12px -apple-system, sans-serif";
+      ctx.fillText(`オフライン地図表示: ${coords.lat}, ${coords.lng} (±${coords.accuracy_m ?? "-"}m)`, 14, 24);
+    }
+
+    function syncMap(forceRecenter = false) {
+      updateGeoTexts();
+      const c = getActiveCoords();
+      const cat = document.getElementById("cat").value;
+      const scale = document.getElementById("scale").value;
+      const popupHtml = `
+        <strong>Gomi Busters 報告地点</strong><br/>
+        種別: ${getCategorySummary()} / 規模: ${scale}<br/>
+        取得元: ${captureSource ?? "none"}<br/>
+        座標: ${c.lat}, ${c.lng} (±${c.accuracy_m ?? "-"}m)
+      `;
+
+      if (typeof window.L === "undefined") {
+        drawFallbackCanvas(c);
+        return;
+      }
+
+      try {
+        document.getElementById("map-fallback").style.display = "none";
+        document.getElementById("map").style.display = "block";
+
+        if (!leafletMap) {
+          leafletMap = L.map("map").setView([c.lat, c.lng], 16);
+          const tiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap"
+          });
+          tiles.on("tileerror", () => drawFallbackCanvas(c));
+          tiles.addTo(leafletMap);
+        } else if (forceRecenter) {
+          leafletMap.setView([c.lat, c.lng], 16);
+        }
+
+        if (markerLayer) leafletMap.removeLayer(markerLayer);
+        if (accuracyLayer) leafletMap.removeLayer(accuracyLayer);
+
+        accuracyLayer = L.circle([c.lat, c.lng], {
+          radius: Math.max(10, c.accuracy_m || 35),
+          color: "#0f766e",
+          fillColor: "#0f766e",
+          fillOpacity: 0.16
+        }).addTo(leafletMap);
+
+        markerLayer = L.marker([c.lat, c.lng]).addTo(leafletMap).bindPopup(popupHtml).openPopup();
+        setTimeout(() => leafletMap && leafletMap.invalidateSize(), 60);
+      } catch (_) {
+        drawFallbackCanvas(c);
+      }
+    }
+
+    function go(n) {
+      if (n !== 1) stopCam();
+      if (n !== 2 && geoTimer) {
+        clearInterval(geoTimer);
+        geoTimer = null;
+      }
+      [1, 2, 3, 4].forEach(i => {
+        document.getElementById("s" + i).style.display = i === n ? "block" : "none";
+        document.querySelector('[data-s="' + i + '"]').classList.toggle("active", i === n);
+      });
+      if (n === 2) runGeoAnalysis();
+      if (n === 3) syncMap(true);
+      if (n === 4) {
+        renderStep4();
+      }
+    }
+
+    function getCaptureLabel(src) {
+      if (src === "live_camera_environment") return "外カメラで撮影";
+      if (src === "live_camera_fallback_user") return "インカメラで撮影（審査対象）";
+      if (src === "simulated_camera") return "仮記録（テスト用）";
+      return "未撮影";
+    }
+
+    function buildPayload() {
+      const c = getActiveCoords();
+      return {
+        capture_source: captureSource ?? "none",
+        facing_mode: activeFacing,
+        used_fallback_facing: usedFallbackFacing,
+        captured_at: capturedAt,
+        geo_progress: geoProgress,
+        trash_category: document.getElementById("cat").value,
+        scale_tier: document.getElementById("scale").value,
+        coords: { lat: c.lat, lng: c.lng, accuracy_m: c.accuracy_m ?? null },
+        area_code: "01103",
+        status: submissionStatus
+      };
+    }
+
+    function renderStep4() {
+      const payload = buildPayload();
+      const hasPhoto = Boolean(captureSource && captureSource !== "none" && capturedAt);
+      const isSimulated = captureSource === "simulated_camera";
+
+      document.getElementById("s4-capture-label").textContent = getCaptureLabel(payload.capture_source);
+      document.getElementById("s4-captured-at").textContent = payload.captured_at ?? "未記録";
+      document.getElementById("s4-cat-scale").textContent = `${getCategorySummary()} / ${payload.scale_tier}`;
+      document.getElementById("s4-coords").textContent =
+        `${payload.coords.lat}, ${payload.coords.lng} (±${payload.coords.accuracy_m ?? "-"}m) / ${payload.area_code}`;
+
+      const notice = document.getElementById("s4-notice");
+      const submitBtn = document.getElementById("submit-btn");
+      notice.className = "notice";
+      notice.style.display = "none";
+      submitBtn.disabled = false;
+
+      const isOtherEmpty = payload.trash_category === "other" && !payload.trash_category_other;
+      if (submissionStatus === "submitted") {
+        notice.className = "notice ok";
+        notice.style.display = "block";
+        notice.textContent = "位置と報告内容を確定しました（プレビュー上の送信完了）。";
+        submitBtn.disabled = true;
+      } else if (!hasPhoto) {
+        notice.className = "notice danger";
+        notice.style.display = "block";
+        notice.textContent = "写真または仮記録がないため確定できません。STEP 1 に戻って撮影してください。";
+        submitBtn.disabled = true;
+      } else if (isOtherEmpty) {
+        notice.className = "notice danger";
+        notice.style.display = "block";
+        notice.textContent = "「その他」を選んだ場合は、ごみ種別の入力欄を記入してください。";
+        submitBtn.disabled = true;
+      } else if (isSimulated) {
+        notice.className = "notice";
+        notice.style.display = "block";
+        notice.textContent = "仮記録（テスト用）です。本番送信する場合は外カメラで撮影してください。";
+      } else if (usedFallbackFacing) {
+        notice.className = "notice";
+        notice.style.display = "block";
+        notice.textContent = "外カメラが使えなかったため、インカメラで撮影（審査対象）として記録されます。";
+      }
+
+      document.getElementById("out").textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function confirmSubmission() {
+      const payload = buildPayload();
+      const hasPhoto = Boolean(captureSource && captureSource !== "none" && capturedAt);
+      const isOtherEmpty = payload.trash_category === "other" && !payload.trash_category_other;
+      if (!hasPhoto || isOtherEmpty) return;
+      submissionStatus = "submitted";
+      renderStep4();
+    }
+
+    document.querySelectorAll("[data-s]").forEach(b =>
+      b.addEventListener("click", () => go(Number(b.dataset.s)))
+    );
+  
+    function toggleOtherCategory() {
+      const catEl = document.getElementById("cat");
+      const wrap = document.getElementById("cat-other-wrap");
+      const input = document.getElementById("cat-other");
+      if (!catEl || !wrap) return;
+      const isOther = catEl.value === "other";
+      wrap.style.display = isOther ? "block" : "none";
+      if (!isOther && input) input.value = "";
+      if (isOther && input) input.focus();
+    }
+    document.addEventListener("DOMContentLoaded", toggleOtherCategory);
+</script>
+</body>
+</html>

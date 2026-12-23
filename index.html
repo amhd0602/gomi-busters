@@ -527,23 +527,25 @@
       }
 
       .gb-ad-slot {
-        width: auto;
-        max-width: 100%;
+        width: auto !important;
+        max-width: 100% !important;
         min-height: 76px;
         margin: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px));
         padding: 12px 14px;
         border: 1.5px dashed #cbd5e1;
         border-radius: 14px;
-        background: rgba(248, 250, 252, 0.75);
+        background: rgba(248, 250, 252, 0.85);
         color: #64748b;
         font-size: 12px;
         font-weight: 600;
         letter-spacing: 0.04em;
-        display: flex;
+        display: flex !important;
         align-items: center;
         justify-content: center;
         text-align: center;
         box-sizing: border-box;
+        visibility: visible !important;
+        opacity: 1 !important;
       }
 /* gb-ad-slot-end */
     </style>
@@ -1968,37 +1970,76 @@
 /* gb-confirm-subtabs-match-report-js-end */
 /* gb-ad-slot-js-start */
 (() => {
-  const SLOT_ID = "gb-page-ad-slot";
+  const SLOT_CLASS = "gb-ad-slot";
+  const SLOT_ATTR = "data-gb-ad-slot";
+  let timer = null;
 
-  function placeAdSlot() {
-    let slot = document.getElementById(SLOT_ID);
-    if (!slot) {
-      slot = document.createElement("aside");
-      slot.id = SLOT_ID;
-      slot.className = "gb-ad-slot";
-      slot.setAttribute("aria-label", "広告スペース");
-      slot.textContent = "広告スペース（PR）";
+  function isVisible(el) {
+    if (!el) return false;
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
+  function findTabPanels() {
+    const candidates = [
+      ...document.querySelectorAll(
+        "#report, #report-panel, #report-view, [data-panel='report'], [data-tab='report'], " +
+        "#confirm, #confirm-panel, #confirm-view, #viewer, #viewer-panel, [data-panel='confirm'], [data-tab='confirm'], " +
+        "#settings, #settings-panel, #settings-view, [data-panel='settings'], [data-tab='settings'], " +
+        "section[id*='tab'], section[id*='view'], section[id*='panel'], .tab-panel, .view-panel"
+      ),
+    ];
+    const unique = [...new Set(candidates)].filter((el) => !el.closest("header, nav, .gb-ad-slot"));
+    return unique.filter(isVisible);
+  }
+
+  function createSlot() {
+    const slot = document.createElement("aside");
+    slot.className = SLOT_CLASS;
+    slot.setAttribute(SLOT_ATTR, "1");
+    slot.setAttribute("aria-label", "広告スペース");
+    slot.textContent = "広告スペース（PR）";
+    return slot;
+  }
+
+  function ensureAdSlots() {
+    document.querySelectorAll(`[${SLOT_ATTR}]`).forEach((el) => el.remove());
+
+    const visiblePanels = findTabPanels();
+    if (visiblePanels.length > 0) {
+      visiblePanels.forEach((panel) => {
+        if (!panel.querySelector(`[${SLOT_ATTR}]`)) {
+          panel.appendChild(createSlot());
+        }
+      });
+      return;
     }
 
-    const anchor =
-      document.querySelector("main") ||
-      document.querySelector("#app") ||
-      document.body;
-
-    if (anchor && slot.parentElement !== anchor) {
-      anchor.appendChild(slot);
-    } else if (anchor && anchor.lastElementChild !== slot) {
-      anchor.appendChild(slot);
+    const fallback = document.querySelector("main") || document.querySelector("#app") || document.body;
+    if (fallback) {
+      fallback.appendChild(createSlot());
     }
+  }
+
+  function scheduleEnsure() {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      ensureAdSlots();
+    }, 80);
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", placeAdSlot);
+    document.addEventListener("DOMContentLoaded", ensureAdSlots);
   } else {
-    placeAdSlot();
+    ensureAdSlots();
   }
 
-  document.addEventListener("click", () => setTimeout(placeAdSlot, 80), true);
+  window.addEventListener("resize", scheduleEnsure, { passive: true });
+  document.addEventListener("click", scheduleEnsure, true);
+  window.addEventListener("hashchange", scheduleEnsure);
 })();
 /* gb-ad-slot-js-end */
   </script>

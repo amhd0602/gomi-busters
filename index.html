@@ -8,16 +8,16 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="theme-color" content="#07131e" />
   <style>
     :root {
-      --bg: #f4f7f5;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --ink: #16201c;
-      --muted: #5a6962;
-      --line: #d6dfd9;
-      --accent: #0f766e;
-      --accent-soft: #f0fdfa;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
       --warn-bg: #fff7ed;
       --warn-line: #fed7aa;
       --warn-ink: #9a3412;
@@ -36,8 +36,9 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: var(--card);
-      border-bottom: 1px solid var(--line);
+      background: #07131e;
+      color: #ffffff;
+      border-bottom: 2px solid #0284c7;
       padding: 12px 20px 0;
     }
     .header-top {
@@ -61,16 +62,16 @@
       font: inherit;
       font-size: 14px;
       font-weight: 700;
-      color: var(--muted);
+      color: #cbd5e1;
       border-radius: 10px 10px 0 0;
       cursor: pointer;
     }
     .tab-btn[aria-selected="true"] {
       color: var(--accent);
       background: var(--bg);
-      border-color: var(--line);
+      border-color: #0284c7;
       position: relative;
-      bottom: -1px;
+      bottom: -2px;
     }
     .tab-panel { display: none; }
     .tab-panel.is-active { display: block; }
@@ -151,8 +152,8 @@
       border-radius: 10px;
       border: 1px solid var(--line);
       background:
-        linear-gradient(to right, rgba(15, 118, 110, 0.08) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(15, 118, 110, 0.08) 1px, transparent 1px),
+        linear-gradient(to right, rgba(2, 132, 199, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(2, 132, 199, 0.09) 1px, transparent 1px),
         #e8f0ec;
       background-size: 36px 36px;
       overflow: hidden;
@@ -169,7 +170,7 @@
       font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
       cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.18);
     }
-    .gb-viewer .pin.review { background: #c2410c; }
+    .gb-viewer .pin.review { background: #d92626; }
     .gb-viewer .pin.done { background: #64748b; }
     .gb-viewer .pin.active { outline: 3px solid #0f172a; }
     .gb-viewer .list { display: flex; flex-direction: column; gap: 8px; }
@@ -635,11 +636,11 @@
       for (let y = 0; y <= h; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
       const cx = w / 2, cy = h / 2;
       const radius = Math.min(95, Math.max(24, (coords.accuracy_m || 35) * 1.1));
-      ctx.fillStyle = "rgba(15, 118, 110, 0.16)";
-      ctx.strokeStyle = "#0f766e";
+      ctx.fillStyle = "rgba(86, 180, 233, 0.22)";
+      ctx.strokeStyle = "#0284c7";
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#b45309";
+      ctx.fillStyle = "#d92626";
       ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#16201c";
       ctx.font = "600 12px -apple-system, sans-serif";
@@ -676,7 +677,7 @@
         if (markerLayer) leafletMap.removeLayer(markerLayer);
         if (accuracyLayer) leafletMap.removeLayer(accuracyLayer);
         accuracyLayer = L.circle([c.lat, c.lng], {
-          radius: Math.max(10, c.accuracy_m || 35), color: "#0f766e", fillColor: "#0f766e", fillOpacity: 0.16
+          radius: Math.max(10, c.accuracy_m || 35), color: "#0284c7", fillColor: "#56b4e9", fillOpacity: 0.16
         }).addTo(leafletMap);
         markerLayer = L.marker([c.lat, c.lng]).addTo(leafletMap).bindPopup(popupHtml).openPopup();
         setTimeout(() => leafletMap && leafletMap.invalidateSize(), 60);

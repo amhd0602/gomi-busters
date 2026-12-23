@@ -522,7 +522,7 @@
         <span class="gb-radius-label">範囲:</span>
         <button class="gb-radius-chip" type="button" data-radius="0.5" onclick="ViewerGpsGate.setRadius(0.5)">500m</button>
         <button class="gb-radius-chip is-active" type="button" data-radius="1" onclick="ViewerGpsGate.setRadius(1)">1km</button>
-        <button class="gb-radius-chip" type="button" data-radius="all" onclick="ViewerGpsGate.setRadius('all')">全件</button>
+        <button class="gb-radius-chip" type="button" data-radius="5" onclick="ViewerGpsGate.setRadius(5)">5km</button>
       </div>
 
       <div id="viewer-gps-gate" class="gps-gate" role="status" aria-live="polite">
@@ -1331,7 +1331,7 @@
       }
 
       function setRadius(nextRadius) {
-        radiusKm = nextRadius === "all" ? "all" : Number(nextRadius);
+        radiusKm = nextRadius === "all" ? 5 : Number(nextRadius);
         applyRadiusUi();
         applyGateUi();
         if (window.ViewerApp && typeof window.ViewerApp.render === "function") {
@@ -1342,7 +1342,7 @@
       function filterByRadius(items) {
         if (!Array.isArray(items)) return items;
         const tagged = sortAndTagItems(items);
-        if (!coords || radiusKm === "all") return tagged;
+        if (!coords) return tagged;
         return tagged.filter(item => {
           const d = item && typeof item._distanceKm === "number" ? item._distanceKm : null;
           return d !== null && d <= radiusKm;

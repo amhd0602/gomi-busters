@@ -2744,7 +2744,7 @@
 
     const items = [
       ["report", "報告"],
-      ["confirm", "確認（地図）"],
+      ["confirm", "地図"],
       ["settings", "設定"],
     ];
 
@@ -3037,6 +3037,27 @@
   window.addEventListener("hashchange", syncMapMode);
   window.addEventListener("popstate", syncMapMode);
   document.addEventListener("click", () => setTimeout(syncMapMode, 80), true);
+})();
+</script>
+<script id="gb-menu-label-map-js">
+(() => {
+  function renameConfirmMenuLabel() {
+    const panel = document.getElementById("gb-menu-panel");
+    if (!panel) return;
+    panel.querySelectorAll("button, a").forEach((el) => {
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (t === "確認（地図）") {
+        el.textContent = "地図";
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(renameConfirmMenuLabel, 120));
+  } else {
+    setTimeout(renameConfirmMenuLabel, 120);
+  }
+  document.addEventListener("click", () => setTimeout(renameConfirmMenuLabel, 60), true);
 })();
 </script>
 </body>

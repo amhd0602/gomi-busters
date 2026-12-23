@@ -2930,5 +2930,62 @@
   document.addEventListener("click", () => setTimeout(hideHeaderTabs, 80), true);
 })();
 </script>
+<style id="gb-header-height-and-zoom-fix">
+  header,
+  .app-header,
+  .topbar {
+    min-height: 62px !important;
+    height: 62px !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  /* 左上の自前ズームだけ残し、Leaflet標準や右側のズームは削除 */
+  .leaflet-control-zoom,
+  .leaflet-top.leaflet-right .leaflet-control-zoom,
+  .leaflet-right .leaflet-control-zoom,
+  [class*="zoom-control"]:not(#gb-zoom-floating):not(.gb-zoom-floating) {
+    display: none !important;
+  }
+</style>
+<script id="gb-header-height-and-zoom-fix-js">
+(() => {
+  function fixHeaderAndZoom() {
+    const header = document.querySelector("header") || document.body.firstElementChild;
+    const h = header ? Math.max(62, Math.round(header.getBoundingClientRect().height)) : 62;
+    document.documentElement.style.setProperty("--gb-header-h", `${h}px`);
+
+    // 地図右側の + / - 要素を除去
+    const mapRoot = document.querySelector("#gb-sample-map-layer, #viewer-map, .viewer-map, .leaflet-container");
+    document.querySelectorAll(".leaflet-control-zoom").forEach((el) => el.remove());
+
+    if (mapRoot) {
+      const rect = mapRoot.getBoundingClientRect();
+      const candidates = [...document.querySelectorAll("div, section, aside")].filter((el) => {
+        if (el.id === "gb-zoom-floating" || el.closest("#gb-zoom-floating, #gb-header-menu-btn, #gb-menu-panel")) {
+          return false;
+        }
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0 || r.width > 90 || r.height > 160) return false;
+        const nearRight = r.right >= rect.right - 28 && r.left >= rect.left + rect.width * 0.6;
+        const txt = (el.textContent || "").replace(/\s+/g, "");
+        return nearRight && (txt === "+−" || txt === "+-" || txt === "−+" || txt === "-+");
+      });
+      candidates.forEach((el) => el.remove());
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(fixHeaderAndZoom, 200));
+  } else {
+    setTimeout(fixHeaderAndZoom, 200);
+  }
+  window.addEventListener("resize", () => setTimeout(fixHeaderAndZoom, 120), { passive: true });
+  document.addEventListener("click", () => setTimeout(fixHeaderAndZoom, 160), true);
+})();
+</script>
 </body>
 </html>

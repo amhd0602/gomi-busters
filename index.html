@@ -3,170 +3,423 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gomi Busters Camera Flow (Step 3 Map)</title>
+  <title>ゴミバスターズ（01103）</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <style>
-    body { font-family: -apple-system, sans-serif; margin: 0; background: #f4f6f5; color: #16201c; }
-    header { background: #fff; border-bottom: 1px solid #d6dfd9; padding: 12px 20px; display: flex; gap: 10px; align-items: center; }
-    main { max-width: 820px; margin: 20px auto; padding: 0 16px; }
-    .card { background: #fff; border: 1px solid #d6dfd9; border-radius: 12px; padding: 18px; margin-bottom: 14px; }
-    .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-    .step { border: 1px solid #d6dfd9; border-radius: 8px; padding: 8px; background: #fff; font-weight: 700; cursor: pointer; }
-    .step.active { background: #0f766e; color: #fff; border-color: #0f766e; }
-    .cam-box { background: #0f172a; border-radius: 10px; overflow: hidden; min-height: 220px; display: flex; align-items: center; justify-content: center; }
-    video, img { width: 100%; max-height: 320px; object-fit: cover; display: none; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-top: 10px; }
-    select { width: 100%; padding: 8px; border: 1px solid #d6dfd9; border-radius: 8px; margin-top: 4px; background: #fff; }
-    .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    .recovery-row { display: none; gap: 8px; margin-top: 10px; flex-wrap: wrap; padding: 10px; border-radius: 8px; background: #fff7ed; border: 1px solid #fed7aa; }
-    button.btn { padding: 9px 14px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #fff; font-weight: 600; cursor: pointer; }
-    button.btn.sec { background: #fff; color: #16201c; border-color: #d6dfd9; }
-    button.btn.warn { background: #b45309; border-color: #b45309; color: #fff; }
-    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .msg { font-size: 13px; color: #5a6962; margin-top: 8px; }
-    .err-box { display: none; margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: #fee2e2; color: #991b1b; font-size: 13px; }
-    .meter-wrap { margin: 12px 0; padding: 12px; border: 1px solid #d6dfd9; border-radius: 10px; background: #f8faf9; }
-    .meter-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
-    .meter-track { width: 100%; height: 12px; border-radius: 999px; background: #dce5e0; overflow: hidden; }
-    .meter-fill { width: 0%; height: 100%; background: #0f766e; transition: width 0.35s ease; }
-    .map-shell { position: relative; border: 1px solid #d6dfd9; border-radius: 10px; overflow: hidden; height: 280px; background: #e8efec; margin-top: 10px; }
-    #map { width: 100%; height: 100%; }
-    #map-fallback { display: none; width: 100%; height: 100%; }
-    .meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; font-size: 13px; }
-    .meta-item { background: #f8faf9; border: 1px solid #d6dfd9; border-radius: 8px; padding: 8px 10px; }
-    .meta-item span { display: block; color: #5a6962; font-size: 11px; }
-    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow: auto; }
-    .notice { display: none; margin: 10px 0; padding: 10px 12px; border-radius: 8px; font-size: 13px; border: 1px solid #fed7aa; background: #fff7ed; color: #9a3412; }
-    .notice.danger { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
-    .notice.ok { border-color: #99f6e4; background: #f0fdfa; color: #115e59; }
-    details.json-box { margin-top: 12px; }
-    details.json-box summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #5a6962; }
-  </style>
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f766e" />
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --ink: #16201c;
+      --muted: #5a6962;
+      --line: #d6dfd9;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --warn-bg: #fff7ed;
+      --warn-line: #fed7aa;
+      --warn-ink: #9a3412;
+      --danger-bg: #fef2f2;
+      --danger-line: #fecaca;
+      --danger-ink: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 20px 0;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .brand { display: flex; gap: 10px; align-items: baseline; }
+    .brand h1 { margin: 0; font-size: 18px; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .tablist { display: flex; gap: 8px; }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-bottom: 0;
+      background: transparent;
+      padding: 9px 16px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      border-radius: 10px 10px 0 0;
+      cursor: pointer;
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--accent);
+      background: var(--bg);
+      border-color: var(--line);
+      position: relative;
+      bottom: -1px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.is-active { display: block; }
+
+    /* 投稿タブ */
+    .gb-post main { max-width: 820px; margin: 20px auto 40px; padding: 0 16px; }
+    .gb-post .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+    .gb-post .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .gb-post .step { border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--card); font-weight: 700; cursor: pointer; }
+    .gb-post .step.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .gb-post .cam-box { background: #0f172a; border-radius: 10px; overflow: hidden; min-height: 220px; display: flex; align-items: center; justify-content: center; }
+    .gb-post video, .gb-post img { width: 100%; max-height: 320px; object-fit: cover; display: none; }
+    .gb-post label { display: block; font-size: 13px; font-weight: 600; margin-top: 10px; }
+    .gb-post select, .gb-post input[type="text"] { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; margin-top: 4px; background: var(--card); }
+    .gb-post .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .gb-post .recovery-row { display: none; gap: 8px; margin-top: 10px; flex-wrap: wrap; padding: 10px; border-radius: 8px; background: var(--warn-bg); border: 1px solid var(--warn-line); }
+    .gb-post button.btn { padding: 9px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+    .gb-post button.btn.sec { background: var(--card); color: var(--ink); border-color: var(--line); }
+    .gb-post button.btn.warn { background: #b45309; border-color: #b45309; color: #fff; }
+    .gb-post button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .gb-post .msg { font-size: 13px; color: var(--muted); margin-top: 8px; }
+    .gb-post .err-box { display: none; margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: #fee2e2; color: #991b1b; font-size: 13px; }
+    .gb-post .meter-wrap { margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #f8faf9; }
+    .gb-post .meter-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .gb-post .meter-track { width: 100%; height: 12px; border-radius: 999px; background: #dce5e0; overflow: hidden; }
+    .gb-post .meter-fill { width: 0%; height: 100%; background: var(--accent); transition: width 0.35s ease; }
+    .gb-post .map-shell { position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; height: 280px; background: #e8efec; margin-top: 10px; }
+    #post-map { width: 100%; height: 100%; }
+    #post-map-fallback { display: none; width: 100%; height: 100%; }
+    .gb-post .meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; font-size: 13px; }
+    .gb-post .meta-item { background: #f8faf9; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+    .gb-post .meta-item span { display: block; color: var(--muted); font-size: 11px; }
+    .gb-post pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow: auto; }
+    .gb-post .notice { display: none; margin: 10px 0; padding: 10px 12px; border-radius: 8px; font-size: 13px; border: 1px solid var(--warn-line); background: var(--warn-bg); color: var(--warn-ink); }
+    .gb-post .notice.danger { border-color: var(--danger-line); background: var(--danger-bg); color: var(--danger-ink); }
+    .gb-post .notice.ok { border-color: #99f6e4; background: var(--accent-soft); color: #115e59; }
+    .gb-post details.json-box { margin-top: 12px; }
+    .gb-post details.json-box summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+    /* 閲覧タブ */
+    .gb-viewer .toolbar {
+      max-width: 1180px;
+      margin: 16px auto 0;
+      padding: 0 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .gb-viewer select, .gb-viewer input[type="search"], .gb-viewer button {
+      font: inherit;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+    }
+    .gb-viewer button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+    .gb-viewer button.ghost { cursor: pointer; }
+    .gb-viewer .layout {
+      max-width: 1180px;
+      margin: 14px auto 36px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) { .gb-viewer .layout { grid-template-columns: 1fr; } }
+    .gb-viewer .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .gb-viewer .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 600px) { .gb-viewer .stats { grid-template-columns: repeat(2, 1fr); } }
+    .gb-viewer .stat { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fafcfb; }
+    .gb-viewer .stat span { display: block; font-size: 11px; color: var(--muted); }
+    .gb-viewer .stat strong { font-size: 20px; }
+    .gb-viewer .map-mock {
+      position: relative;
+      height: 290px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(to right, rgba(15, 118, 110, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 118, 110, 0.08) 1px, transparent 1px),
+        #e8f0ec;
+      background-size: 36px 36px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .gb-viewer .map-label {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(255,255,255,0.92); border: 1px solid var(--line);
+      padding: 4px 8px; border-radius: 6px; font-size: 12px; color: var(--muted);
+    }
+    .gb-viewer .pin {
+      position: absolute; transform: translate(-50%, -50%);
+      border: 2px solid #fff; background: var(--accent); color: #fff;
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+      cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    }
+    .gb-viewer .pin.review { background: #c2410c; }
+    .gb-viewer .pin.done { background: #64748b; }
+    .gb-viewer .pin.active { outline: 3px solid #0f172a; }
+    .gb-viewer .list { display: flex; flex-direction: column; gap: 8px; }
+    .gb-viewer .item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; background: #fff; }
+    .gb-viewer .item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .gb-viewer .item-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .gb-viewer .badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); background: #f8faf9; color: var(--muted); }
+    .gb-viewer .badge.review { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); font-weight: 600; }
+    .gb-viewer .badge.test { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger-ink); }
+    .gb-viewer .detail h2 { margin: 0 0 8px; font-size: 16px; }
+    .gb-viewer .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 14px; }
+    .gb-viewer .meta div { border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #fafcfb; }
+    .gb-viewer .meta span { display: block; font-size: 11px; color: var(--muted); }
+    .gb-viewer textarea { width: 100%; min-height: 92px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); margin-top: 6px; }
+    .gb-viewer .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  </style>
 </head>
 <body>
-  <header><strong>Gomi Busters</strong><span>札幌市東区 01103</span></header>
-  <main>
-    <div class="stepper">
-      <button class="step active" data-s="1">1. 写真を撮る</button>
-      <button class="step" data-s="2">2. 位置情報分析</button>
-      <button class="step" data-s="3">3. 情報確認</button>
-      <button class="step" data-s="4">4. 位置確定</button>
-    </div>
-
-    <div class="card" id="s1">
-      <h3>1. 写真を撮る</h3>
-      <div class="cam-box">
-        <video id="video" autoplay playsinline muted></video>
-        <img id="preview" alt="撮影画像" />
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <h1>ゴミバスターズ</h1>
+        <span class="sub">札幌市東区 01103</span>
       </div>
-      <canvas id="canvas" style="display:none;"></canvas>
-      <div class="row">
-        <button class="btn" id="start-btn" type="button" onclick="startCam('environment')">カメラを起動</button>
-        <button class="btn" id="shot-btn" type="button" onclick="takeShot()" disabled>シャッター</button>
-        <button class="btn sec" id="retake-btn" type="button" onclick="retake()" disabled>撮り直す</button>
+      <div class="tablist" role="tablist" aria-label="画面切り替え">
+        <button class="tab-btn" role="tab" id="tab-post" aria-controls="panel-post" aria-selected="true" data-tab="post">投稿</button>
+        <button class="tab-btn" role="tab" id="tab-viewer" aria-controls="panel-viewer" aria-selected="false" data-tab="viewer">閲覧</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="tab-panel gb-post is-active" id="panel-post" role="tabpanel" aria-labelledby="tab-post">
+    <main>
+      <div class="stepper">
+        <button class="step active" data-s="1">1. 写真を撮る</button>
+        <button class="step" data-s="2">2. 位置情報分析</button>
+        <button class="step" data-s="3">3. 情報確認</button>
+        <button class="step" data-s="4">4. 位置確定</button>
+      </div>
+
+      <div class="card" id="s1">
+        <h3>1. 写真を撮る</h3>
+        <div class="cam-box">
+          <video id="video" autoplay playsinline muted></video>
+          <img id="preview" alt="撮影画像" />
+        </div>
+        <canvas id="canvas" style="display:none;"></canvas>
+        <p class="msg" id="cam-msg">カメラを起動するか、仮記録でテストできます。</p>
+        <div class="row">
+          <button class="btn" id="start-btn" type="button" onclick="startCam('environment')">カメラを起動</button>
+          <button class="btn" id="shot-btn" type="button" onclick="takeShot()" disabled>シャッター</button>
+          <button class="btn sec" id="retake-btn" type="button" onclick="retake()" disabled>撮り直す</button>
+          <button class="btn sec" type="button" onclick="simShot()">仮記録</button>
         </div>
 
-      <div class="err-box" id="err-box"></div>
+        <div class="err-box" id="err-box"></div>
 
-      <div class="recovery-row" id="recovery-row">
-        <button class="btn warn" type="button" onclick="retrySameFacing()">再試行</button>
+        <div class="recovery-row" id="recovery-row">
+          <button class="btn warn" type="button" onclick="retrySameFacing()">再試行</button>
+          <button class="btn sec" id="retry-other-btn" type="button" onclick="retryOtherFacing()">インカメラで再試行</button>
         </div>
 
-      <label for="cat">ごみ種別</label>
-      <select id="cat" onchange="toggleOtherCategory()">
+        <label for="cat">ごみ種別</label>
+        <select id="cat" onchange="toggleOtherCategory()">
+          <option value="can_bottle">空き缶・ペットボトル</option>
+          <option value="plastic">プラスチック</option>
+          <option value="burnable">可燃ごみ</option>
+          <option value="illegal_dump">不法投棄</option>
+          <option value="other">その他</option>
+        </select>
+        <div id="cat-other-wrap" style="display:none;margin-top:6px;">
+          <label for="cat-other">その他のごみ種別（自由記述）</label>
+          <input id="cat-other" type="text" placeholder="例：粗大ごみ、金属片、バッテリーなど" maxlength="60" />
+        </div>
+
+        <label for="scale">規模（回収に必要な人数の目安）</label>
+        <select id="scale">
+          <option value="solo">小規模（1人目安）</option>
+          <option value="pair">中規模（2人目安）</option>
+          <option value="crew">大規模（3人以上）</option>
+          <option value="municipal">行政・専門対応</option>
+        </select>
+
+        <div class="row">
+          <button class="btn" type="button" onclick="go(2)">次へ</button>
+        </div>
+      </div>
+
+      <div class="card" id="s2" style="display:none;">
+        <h3>2. 位置情報分析</h3>
+        <div class="meter-wrap">
+          <div class="meter-head">
+            <span id="meter-label">進捗度メーター：待機中</span>
+            <span id="meter-pct">0%</span>
+          </div>
+          <div class="meter-track"><div class="meter-fill" id="meter-fill"></div></div>
+        </div>
+        <p class="msg" id="geo-msg">撮影時GPS・端末現在地・01103 を照合中...</p>
+        <div class="row">
+          <button class="btn sec" type="button" onclick="go(1)">戻る</button>
+          <button class="btn sec" type="button" onclick="runGeoAnalysis()">再分析</button>
+          <button class="btn" id="to-s3-btn" type="button" onclick="go(3)">次へ</button>
+        </div>
+      </div>
+
+      <div class="card" id="s3" style="display:none;">
+        <h3>3. 情報確認</h3>
+        <p class="msg" id="confirm-geo">緯度: 43.0842 / 経度: 141.3714 / 補助: ///sapporo.east.park</p>
+        <div class="map-shell">
+          <div id="post-map"></div>
+          <canvas id="post-map-fallback" width="760" height="280"></canvas>
+        </div>
+        <div class="meta-grid">
+          <div class="meta-item"><span>位置ソース</span><strong id="meta-geo-src">候補座標</strong></div>
+          <div class="meta-item"><span>撮影ソース</span><strong id="meta-cap-src">none</strong></div>
+          <div class="meta-item"><span>ごみ種別 / 規模</span><strong id="meta-cat-scale">-</strong></div>
+          <div class="meta-item"><span>フォールバック</span><strong id="meta-fallback">false</strong></div>
+        </div>
+        <div class="row">
+          <button class="btn sec" type="button" onclick="go(2)">戻る</button>
+          <button class="btn sec" type="button" onclick="syncMap(true)">マップ再センタリング</button>
+          <button class="btn" type="button" onclick="go(4)">次へ</button>
+        </div>
+      </div>
+
+      <div class="card" id="s4" style="display:none;">
+        <h3>4. 位置確定・送信確認</h3>
+        <div class="meta-grid">
+          <div class="meta-item"><span>撮影状態</span><strong id="s4-capture-label">-</strong></div>
+          <div class="meta-item"><span>撮影日時</span><strong id="s4-captured-at">-</strong></div>
+          <div class="meta-item"><span>ごみ種別 / 規模</span><strong id="s4-cat-scale">-</strong></div>
+          <div class="meta-item"><span>座標 / エリア</span><strong id="s4-coords">-</strong></div>
+        </div>
+        <div class="notice" id="s4-notice"></div>
+        <details class="json-box">
+          <summary>JSON ペイロードを表示（開発・確認用）</summary>
+          <pre id="out"></pre>
+        </details>
+        <div class="row">
+          <button class="btn sec" type="button" onclick="go(3)">戻る</button>
+          <button class="btn" id="submit-btn" type="button" onclick="confirmSubmission()">送信して閲覧へ反映</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <section class="tab-panel gb-viewer" id="panel-viewer" role="tabpanel" aria-labelledby="tab-viewer">
+    <div class="toolbar">
+      <select id="filter-cat" onchange="ViewerApp.render()">
+        <option value="all">ごみ種別：すべて</option>
         <option value="can_bottle">空き缶・ペットボトル</option>
         <option value="plastic">プラスチック</option>
         <option value="burnable">可燃ごみ</option>
         <option value="illegal_dump">不法投棄</option>
         <option value="other">その他</option>
       </select>
-      <div id="cat-other-wrap" style="display:none;margin-top:6px;">
-        <label for="cat-other">その他のごみ種別（自由記述）</label>
-        <input id="cat-other" type="text" placeholder="例：粗大ごみ、金属片、バッテリーなど" maxlength="60"
-               style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #d6dfd9;border-radius:8px;margin-top:4px;" />
-      </div>
-
-      <label>規模（回収に必要な人数の目安）</label>
-      <select id="scale">
-        <option value="solo">小規模（1人目安）</option>
-        <option value="pair">中規模（2人目安）</option>
-        <option value="crew">大規模（3人以上）</option>
-        <option value="municipal">行政・専門対応</option>
+      <select id="filter-status" onchange="ViewerApp.render()">
+        <option value="all">対応状況：すべて</option>
+        <option value="pending">未対応</option>
+        <option value="reviewing">確認中</option>
+        <option value="resolved">回収完了</option>
       </select>
-
-      <div class="row">
-        <button class="btn" type="button" onclick="go(2)">次へ</button>
-      </div>
+      <select id="filter-capture" onchange="ViewerApp.render()">
+        <option value="all">撮影区分：すべて</option>
+        <option value="live_camera_environment">外カメラで撮影</option>
+        <option value="live_camera_fallback_user">インカメラで撮影（審査対象）</option>
+        <option value="simulated_camera">仮記録（テスト用）</option>
+      </select>
+      <input id="search" type="search" placeholder="場所・自由記述で検索" oninput="ViewerApp.render()" />
+      <button class="ghost" type="button" onclick="ViewerApp.openImport()">JSONを取り込む</button>
+      <button class="ghost" type="button" onclick="ViewerApp.resetSample()">サンプルに戻す</button>
     </div>
 
-    <div class="card" id="s2" style="display:none;">
-      <h3>2. 位置情報分析</h3>
-      <div class="meter-wrap">
-        <div class="meter-head">
-          <span id="meter-label">進捗度メーター：待機中</span>
-          <span id="meter-pct">0%</span>
+    <div class="layout">
+      <section class="card">
+        <div class="stats" id="stats"></div>
+        <div class="map-mock" id="viewer-map">
+          <div class="map-label">札幌市 01103 プレビューマップ（ピン選択で詳細表示）</div>
         </div>
-        <div class="meter-track">
-          <div class="meter-fill" id="meter-fill"></div>
+        <div class="list" id="list"></div>
+      </section>
+      <aside class="card detail" id="detail"></aside>
+    </div>
+
+    <div id="import-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.45);padding:20px;align-items:center;justify-content:center;z-index:50;">
+      <div class="card" style="max-width:540px;width:100%;">
+        <h2 style="margin:0 0 6px;font-size:16px;">投稿 JSON を取り込む</h2>
+        <div class="sub">投稿側モックの JSON ペイロードを貼り付けると一覧の先頭に追加されます。</div>
+        <textarea id="import-json" placeholder='{"capture_source":"live_camera_environment","trash_category":"other","trash_category_other":"金属片"}'></textarea>
+        <div class="row">
+          <button class="primary" type="button" onclick="ViewerApp.applyImport()">追加して反映</button>
+          <button class="ghost" type="button" onclick="ViewerApp.closeImport()">閉じる</button>
         </div>
       </div>
-      <p class="msg" id="geo-msg">撮影時GPS・端末現在地・01103 を照合中...</p>
-      <div class="row">
-        <button class="btn sec" type="button" onclick="go(1)">戻る</button>
-        <button class="btn sec" type="button" onclick="runGeoAnalysis()">再分析</button>
-        <button class="btn" id="to-s3-btn" type="button" onclick="go(3)">次へ</button>
-      </div>
     </div>
-
-    <div class="card" id="s3" style="display:none;">
-      <h3>3. 情報確認</h3>
-      <p class="msg" id="confirm-geo">緯度: 43.0842 / 経度: 141.3714 / 補助: ///sapporo.east.park</p>
-
-      <div class="map-shell">
-        <div id="map"></div>
-        <canvas id="map-fallback" width="760" height="280"></canvas>
-      </div>
-
-      <div class="meta-grid">
-        <div class="meta-item"><span>位置ソース</span><strong id="meta-geo-src">候補座標</strong></div>
-        <div class="meta-item"><span>撮影ソース</span><strong id="meta-cap-src">none</strong></div>
-        <div class="meta-item"><span>ごみ種別 / 規模</span><strong id="meta-cat-scale">-</strong></div>
-        <div class="meta-item"><span>フォールバック</span><strong id="meta-fallback">false</strong></div>
-      </div>
-
-      <div class="row">
-        <button class="btn sec" type="button" onclick="go(2)">戻る</button>
-        <button class="btn sec" type="button" onclick="syncMap(true)">マップ再センタリング</button>
-        <button class="btn" type="button" onclick="go(4)">次へ</button>
-      </div>
-    </div>
-
-    <div class="card" id="s4" style="display:none;">
-      <h3>4. 位置確定・送信確認</h3>
-      <div class="meta-grid">
-        <div class="meta-item"><span>撮影状態</span><strong id="s4-capture-label">-</strong></div>
-        <div class="meta-item"><span>撮影日時</span><strong id="s4-captured-at">-</strong></div>
-        <div class="meta-item"><span>ごみ種別 / 規模</span><strong id="s4-cat-scale">-</strong></div>
-        <div class="meta-item"><span>座標 / エリア</span><strong id="s4-coords">-</strong></div>
-      </div>
-      <div class="notice" id="s4-notice"></div>
-      <details class="json-box">
-        <summary>JSON ペイロードを表示（開発・確認用）</summary>
-        <pre id="out"></pre>
-      </details>
-      <div class="row">
-        <button class="btn sec" type="button" onclick="go(3)">戻る</button>
-        <button class="btn" id="submit-btn" type="button" onclick="confirmSubmission()">送信</button>
-      </div>
-    </div>
-  </main>
+  </section>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
+    const CAT_LABELS = {
+      can_bottle: "空き缶・ペットボトル",
+      plastic: "プラスチック",
+      burnable: "可燃ごみ",
+      illegal_dump: "不法投棄",
+      other: "その他"
+    };
+    const STATUS_LABELS = {
+      pending: "未対応",
+      reviewing: "確認中",
+      resolved: "回収完了"
+    };
+
+    const VALID_TABS = new Set(["post", "viewer"]);
+    const tabBtns = [...document.querySelectorAll('[role="tab"]')];
+    const tabPanels = {
+      post: document.getElementById("panel-post"),
+      viewer: document.getElementById("panel-viewer")
+    };
+
+    function readTabFromHash() {
+      const key = location.hash.replace(/^#/, "").toLowerCase();
+      return VALID_TABS.has(key) ? key : "post";
+    }
+
+    function activateTab(tabName, { updateHash = false } = {}) {
+      const target = VALID_TABS.has(tabName) ? tabName : "post";
+      if (target !== "post") stopCam();
+
+      tabBtns.forEach((btn) => {
+        btn.setAttribute("aria-selected", String(btn.dataset.tab === target));
+      });
+      Object.entries(tabPanels).forEach(([key, panel]) => {
+        panel.classList.toggle("is-active", key === target);
+      });
+
+      if (updateHash) {
+        const nextHash = `#${target}`;
+        if (location.hash !== nextHash) history.replaceState(null, "", nextHash);
+      }
+
+      if (target === "viewer") {
+        ViewerApp.render();
+      } else if (leafletMap && document.getElementById("s3").style.display !== "none") {
+        setTimeout(() => leafletMap.invalidateSize(), 60);
+      }
+    }
+
+    tabBtns.forEach((btn) => btn.addEventListener("click", () => activateTab(btn.dataset.tab, { updateHash: true })));
+    window.addEventListener("hashchange", () => activateTab(readTabFromHash(), { updateHash: false }));
+
     let stream = null;
     let activeFacing = "environment";
     let usedFallbackFacing = false;
@@ -176,24 +429,32 @@
     let geoTimer = null;
     let geoProgress = 0;
     let submissionStatus = "pending";
-
     let leafletMap = null;
     let markerLayer = null;
     let accuracyLayer = null;
-
     const DEFAULT_COORDS = { lat: 43.0842, lng: 141.3714, accuracy_m: 35 };
 
     const ERROR_HINTS = {
       NotAllowedError: "権限が拒否されました。iOS の「設定 > Safari > カメラ」を確認してください。",
-      SecurityError: "HTTPS または localhost ではないためブロックされました。HTTPS トンネル経由で開いてください。",
+      SecurityError: "HTTPS または localhost ではないためブロックされました。",
       NotFoundError: "利用可能なカメラが見つかりません。",
       NotReadableError: "他のアプリやタブがカメラを使用中の可能性があります。",
       OverconstrainedError: "指定したカメラ向きに非対応です。前面カメラでの再試行をお試しください。"
     };
 
-    function getActiveCoords() {
-      return liveCoords ?? DEFAULT_COORDS;
+    function getOtherCategoryText() {
+      const val = document.getElementById("cat-other")?.value.trim() || "";
+      return val || null;
     }
+
+    function getCategorySummary() {
+      const cat = document.getElementById("cat").value;
+      const base = CAT_LABELS[cat] || cat;
+      const other = getOtherCategoryText();
+      return cat === "other" && other ? `${base}：${other}` : base;
+    }
+
+    function getActiveCoords() { return liveCoords ?? DEFAULT_COORDS; }
 
     function setMeter(pct, label) {
       geoProgress = pct;
@@ -210,10 +471,9 @@
       box.innerHTML = `<strong>${name}</strong>: ${hint}`;
 
       const row = document.getElementById("recovery-row");
+      const fallbackBtn = document.getElementById("retry-other-btn");
       row.style.display = "flex";
-      fallbackBtn.textContent = activeFacing === "environment"
-        ? "インカメラで再試行"
-        : "外カメラに戻して再試行";
+      fallbackBtn.textContent = activeFacing === "environment" ? "インカメラで再試行" : "外カメラに戻して再試行";
       fallbackBtn.style.display = allowFacingFallback ? "inline-block" : "none";
     }
 
@@ -229,26 +489,21 @@
       clearError();
       activeFacing = targetFacing;
       usedFallbackFacing = targetFacing !== "environment";
-
       if (!navigator.mediaDevices?.getUserMedia) {
         showError({ name: "SecurityError", message: "mediaDevices.getUserMedia 未対応環境です。" }, false);
         return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: activeFacing } },
-          audio: false
-        });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: activeFacing } }, audio: false });
         const v = document.getElementById("video");
         v.srcObject = stream;
         v.style.display = "block";
         document.getElementById("preview").style.display = "none";
         document.getElementById("shot-btn").disabled = false;
         document.getElementById("retake-btn").disabled = true;
-        document.getElementById("cam-msg").textContent =
-          activeFacing === "environment"
-            ? "カメラ起動中。シャッターを押してください。"
-            : "前面カメラ（フォールバック）起動中。シャッターを押してください。";
+        document.getElementById("cam-msg").textContent = activeFacing === "environment"
+          ? "カメラ起動中。シャッターを押してください。"
+          : "前面カメラ（フォールバック）起動中。シャッターを押してください。";
       } catch (e) {
         showError(e, true);
         document.getElementById("cam-msg").textContent = "カメラ起動に失敗しました。下の復旧操作をお試しください。";
@@ -272,6 +527,7 @@
       clearError();
       captureSource = usedFallbackFacing ? "live_camera_fallback_user" : "live_camera_environment";
       capturedAt = new Date().toISOString();
+      submissionStatus = "pending";
       readGeo();
       document.getElementById("retake-btn").disabled = false;
       document.getElementById("cam-msg").textContent = "撮影完了: " + capturedAt;
@@ -285,20 +541,22 @@
       document.getElementById("preview").style.display = "none";
       captureSource = "simulated_camera";
       capturedAt = new Date().toISOString();
+      submissionStatus = "pending";
       readGeo();
       document.getElementById("retake-btn").disabled = false;
-      document.getElementById("cam-msg").textContent = "仮撮影を記録: " + capturedAt;
+      document.getElementById("cam-msg").textContent = "仮記録を記録: " + capturedAt;
     }
 
     function retake() {
       captureSource = null;
       capturedAt = null;
+      submissionStatus = "pending";
       startCam("environment");
     }
 
     function stopCam() {
       if (stream) {
-        stream.getTracks().forEach(t => t.stop());
+        stream.getTracks().forEach((t) => t.stop());
         stream = null;
       }
       document.getElementById("video").style.display = "none";
@@ -311,7 +569,7 @@
         return;
       }
       navigator.geolocation.getCurrentPosition(
-        pos => {
+        (pos) => {
           liveCoords = {
             lat: Number(pos.coords.latitude.toFixed(5)),
             lng: Number(pos.coords.longitude.toFixed(5)),
@@ -319,7 +577,7 @@
           };
           if (onDone) onDone(true);
         },
-        err => {
+        (err) => {
           showError({ name: `Geo:${err.code}`, message: err.message || "位置情報取得に失敗しました。" }, false);
           if (onDone) onDone(false);
         },
@@ -331,7 +589,6 @@
       if (geoTimer) clearInterval(geoTimer);
       setMeter(15, "撮影メタデータ読込中...");
       document.getElementById("geo-msg").textContent = "撮影時GPS・端末現在地・01103 を照合中...";
-
       let step = 1;
       geoTimer = setInterval(() => {
         step += 1;
@@ -357,49 +614,34 @@
         : `端末GPS未取得のため候補座標 (${c.lat}, ${c.lng}) を表示中 / 01103`;
       document.getElementById("confirm-geo").textContent =
         `緯度: ${c.lat} / 経度: ${c.lng}${accText} / 補助: ///sapporo.east.park`;
-
       document.getElementById("meta-geo-src").textContent = liveCoords ? "端末GPS" : "候補座標 (01103)";
       document.getElementById("meta-cap-src").textContent = captureSource ?? "none";
-      document.getElementById("meta-cat-scale").textContent =
-        `${getCategorySummary()} / ${document.getElementById("scale").value}`;
+      document.getElementById("meta-cat-scale").textContent = `${getCategorySummary()} / ${document.getElementById("scale").value}`;
       document.getElementById("meta-fallback").textContent = String(usedFallbackFacing);
     }
 
     function drawFallbackCanvas(coords) {
-      const mapEl = document.getElementById("map");
-      const canvas = document.getElementById("map-fallback");
+      const mapEl = document.getElementById("post-map");
+      const canvas = document.getElementById("post-map-fallback");
       mapEl.style.display = "none";
       canvas.style.display = "block";
-
       const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
-
       ctx.fillStyle = "#e2ece7";
       ctx.fillRect(0, 0, w, h);
-
       ctx.strokeStyle = "#c5d4cd";
       ctx.lineWidth = 1;
-      for (let x = 0; x <= w; x += 48) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-      for (let y = 0; y <= h; y += 48) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
-
-      const cx = w / 2;
-      const cy = h / 2;
+      for (let x = 0; x <= w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y <= h; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      const cx = w / 2, cy = h / 2;
       const radius = Math.min(95, Math.max(24, (coords.accuracy_m || 35) * 1.1));
-
       ctx.fillStyle = "rgba(15, 118, 110, 0.16)";
       ctx.strokeStyle = "#0f766e";
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
       ctx.fillStyle = "#b45309";
       ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
-
       ctx.fillStyle = "#16201c";
       ctx.font = "600 12px -apple-system, sans-serif";
       ctx.fillText(`オフライン地図表示: ${coords.lat}, ${coords.lng} (±${coords.accuracy_m ?? "-"}m)`, 14, 24);
@@ -408,46 +650,35 @@
     function syncMap(forceRecenter = false) {
       updateGeoTexts();
       const c = getActiveCoords();
-      const cat = document.getElementById("cat").value;
       const scale = document.getElementById("scale").value;
       const popupHtml = `
-        <strong>Gomi Busters 報告地点</strong><br/>
+        <strong>ゴミバスターズ 報告地点</strong><br/>
         種別: ${getCategorySummary()} / 規模: ${scale}<br/>
         取得元: ${captureSource ?? "none"}<br/>
         座標: ${c.lat}, ${c.lng} (±${c.accuracy_m ?? "-"}m)
       `;
-
       if (typeof window.L === "undefined") {
         drawFallbackCanvas(c);
         return;
       }
-
       try {
-        document.getElementById("map-fallback").style.display = "none";
-        document.getElementById("map").style.display = "block";
-
+        document.getElementById("post-map-fallback").style.display = "none";
+        document.getElementById("post-map").style.display = "block";
         if (!leafletMap) {
-          leafletMap = L.map("map").setView([c.lat, c.lng], 16);
+          leafletMap = L.map("post-map").setView([c.lat, c.lng], 16);
           const tiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19,
-            attribution: "&copy; OpenStreetMap"
+            maxZoom: 19, attribution: "&copy; OpenStreetMap"
           });
           tiles.on("tileerror", () => drawFallbackCanvas(c));
           tiles.addTo(leafletMap);
         } else if (forceRecenter) {
           leafletMap.setView([c.lat, c.lng], 16);
         }
-
         if (markerLayer) leafletMap.removeLayer(markerLayer);
         if (accuracyLayer) leafletMap.removeLayer(accuracyLayer);
-
         accuracyLayer = L.circle([c.lat, c.lng], {
-          radius: Math.max(10, c.accuracy_m || 35),
-          color: "#0f766e",
-          fillColor: "#0f766e",
-          fillOpacity: 0.16
+          radius: Math.max(10, c.accuracy_m || 35), color: "#0f766e", fillColor: "#0f766e", fillOpacity: 0.16
         }).addTo(leafletMap);
-
         markerLayer = L.marker([c.lat, c.lng]).addTo(leafletMap).bindPopup(popupHtml).openPopup();
         setTimeout(() => leafletMap && leafletMap.invalidateSize(), 60);
       } catch (_) {
@@ -457,19 +688,14 @@
 
     function go(n) {
       if (n !== 1) stopCam();
-      if (n !== 2 && geoTimer) {
-        clearInterval(geoTimer);
-        geoTimer = null;
-      }
-      [1, 2, 3, 4].forEach(i => {
+      if (n !== 2 && geoTimer) { clearInterval(geoTimer); geoTimer = null; }
+      [1, 2, 3, 4].forEach((i) => {
         document.getElementById("s" + i).style.display = i === n ? "block" : "none";
         document.querySelector('[data-s="' + i + '"]').classList.toggle("active", i === n);
       });
       if (n === 2) runGeoAnalysis();
       if (n === 3) syncMap(true);
-      if (n === 4) {
-        renderStep4();
-      }
+      if (n === 4) renderStep4();
     }
 
     function getCaptureLabel(src) {
@@ -481,13 +707,15 @@
 
     function buildPayload() {
       const c = getActiveCoords();
+      const cat = document.getElementById("cat").value;
       return {
         capture_source: captureSource ?? "none",
         facing_mode: activeFacing,
         used_fallback_facing: usedFallbackFacing,
         captured_at: capturedAt,
         geo_progress: geoProgress,
-        trash_category: document.getElementById("cat").value,
+        trash_category: cat,
+        trash_category_other: cat === "other" ? getOtherCategoryText() : null,
         scale_tier: document.getElementById("scale").value,
         coords: { lat: c.lat, lng: c.lng, accuracy_m: c.accuracy_m ?? null },
         area_code: "01103",
@@ -499,6 +727,7 @@
       const payload = buildPayload();
       const hasPhoto = Boolean(captureSource && captureSource !== "none" && capturedAt);
       const isSimulated = captureSource === "simulated_camera";
+      const isOtherEmpty = payload.trash_category === "other" && !payload.trash_category_other;
 
       document.getElementById("s4-capture-label").textContent = getCaptureLabel(payload.capture_source);
       document.getElementById("s4-captured-at").textContent = payload.captured_at ?? "未記録";
@@ -512,11 +741,10 @@
       notice.style.display = "none";
       submitBtn.disabled = false;
 
-      const isOtherEmpty = payload.trash_category === "other" && !payload.trash_category_other;
       if (submissionStatus === "submitted") {
         notice.className = "notice ok";
         notice.style.display = "block";
-        notice.textContent = "位置と報告内容を確定しました（プレビュー上の送信完了）。";
+        notice.textContent = "位置と報告内容を確定し、閲覧タブへ反映しました。";
         submitBtn.disabled = true;
       } else if (!hasPhoto) {
         notice.className = "notice danger";
@@ -537,7 +765,6 @@
         notice.style.display = "block";
         notice.textContent = "外カメラが使えなかったため、インカメラで撮影（審査対象）として記録されます。";
       }
-
       document.getElementById("out").textContent = JSON.stringify(payload, null, 2);
     }
 
@@ -547,13 +774,13 @@
       const isOtherEmpty = payload.trash_category === "other" && !payload.trash_category_other;
       if (!hasPhoto || isOtherEmpty) return;
       submissionStatus = "submitted";
+      ViewerApp.addFromPayload(payload);
       renderStep4();
+      activateTab("viewer", { updateHash: true });
     }
 
-    document.querySelectorAll("[data-s]").forEach(b =>
-      b.addEventListener("click", () => go(Number(b.dataset.s)))
-    );
-  
+    document.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => go(Number(b.dataset.s))));
+
     function toggleOtherCategory() {
       const catEl = document.getElementById("cat");
       const wrap = document.getElementById("cat-other-wrap");
@@ -564,7 +791,207 @@
       if (!isOther && input) input.value = "";
       if (isOther && input) input.focus();
     }
-    document.addEventListener("DOMContentLoaded", toggleOtherCategory);
-</script>
+
+    const ViewerApp = (() => {
+      const STORAGE_KEY = "gomi_busters_viewer_reports_v1";
+      const SAMPLE_REPORTS = [
+        {
+          id: "R-104", place: "北12条東3丁目 歩道脇", capture_source: "live_camera_environment",
+          used_fallback_facing: false, captured_at: "2026-12-23 14:12", trash_category: "can_bottle",
+          trash_category_other: null, scale_tier: "中（レジ袋1〜2袋）",
+          coords: { lat: 43.0764, lng: 141.3621, accuracy_m: 8 }, area_code: "01103", status: "pending", mapPos: { x: 34, y: 42 }
+        },
+        {
+          id: "R-103", place: "北18条東7丁目 街路樹帯", capture_source: "live_camera_fallback_user",
+          used_fallback_facing: true, captured_at: "2026-12-23 11:05", trash_category: "other",
+          trash_category_other: "折れた傘と金属フレーム", scale_tier: "大（粗大・集積レベル）",
+          coords: { lat: 43.0828, lng: 141.3695, accuracy_m: 14 }, area_code: "01103", status: "reviewing", mapPos: { x: 68, y: 28 }
+        },
+        {
+          id: "R-102", place: "北9条東1丁目 側溝付近", capture_source: "simulated_camera",
+          used_fallback_facing: false, captured_at: "2026-12-22 16:40", trash_category: "plastic",
+          trash_category_other: null, scale_tier: "小（片手〜数点）",
+          coords: { lat: 43.0719, lng: 141.3568, accuracy_m: 25 }, area_code: "01103", status: "resolved", mapPos: { x: 24, y: 74 }
+        }
+      ];
+
+      function loadReports() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (Array.isArray(saved) && saved.length) return saved;
+        } catch (_) {}
+        return structuredClone(SAMPLE_REPORTS);
+      }
+
+      let reports = loadReports();
+      let selectedId = reports[0]?.id || "R-104";
+
+      function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(reports)); } catch (_) {}
+      }
+
+      function captureLabel(src) {
+        if (src === "live_camera_environment") return "外カメラで撮影";
+        if (src === "live_camera_fallback_user") return "インカメラで撮影（審査対象）";
+        if (src === "simulated_camera") return "仮記録（テスト用）";
+        return "未撮影";
+      }
+
+      function catDisplay(r) {
+        const base = CAT_LABELS[r.trash_category] || r.trash_category;
+        return r.trash_category === "other" && r.trash_category_other ? `${base}：${r.trash_category_other}` : base;
+      }
+
+      function filteredReports() {
+        const cat = document.getElementById("filter-cat").value;
+        const st = document.getElementById("filter-status").value;
+        const cap = document.getElementById("filter-capture").value;
+        const q = document.getElementById("search").value.trim().toLowerCase();
+        return reports.filter((r) => {
+          if (cat !== "all" && r.trash_category !== cat) return false;
+          if (st !== "all" && r.status !== st) return false;
+          if (cap !== "all" && r.capture_source !== cap) return false;
+          if (q && !`${r.id} ${r.place} ${catDisplay(r)}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+      }
+
+      function renderStats() {
+        document.getElementById("stats").innerHTML = `
+          <div class="stat"><span>総報告数</span><strong>${reports.length}</strong></div>
+          <div class="stat"><span>未対応</span><strong>${reports.filter((r) => r.status === "pending").length}</strong></div>
+          <div class="stat"><span>審査対象</span><strong>${reports.filter((r) => r.capture_source === "live_camera_fallback_user").length}</strong></div>
+          <div class="stat"><span>回収完了</span><strong>${reports.filter((r) => r.status === "resolved").length}</strong></div>
+        `;
+      }
+
+      function render() {
+        renderStats();
+        const rows = filteredReports();
+        if (rows.length && !rows.some((r) => r.id === selectedId)) selectedId = rows[0].id;
+
+        const mapEl = document.getElementById("viewer-map");
+        mapEl.querySelectorAll(".pin").forEach((el) => el.remove());
+        rows.forEach((r) => {
+          const pin = document.createElement("button");
+          pin.type = "button";
+          pin.className = "pin"
+            + (r.capture_source === "live_camera_fallback_user" ? " review" : "")
+            + (r.status === "resolved" ? " done" : "")
+            + (r.id === selectedId ? " active" : "");
+          pin.style.left = `${r.mapPos?.x ?? 50}%`;
+          pin.style.top = `${r.mapPos?.y ?? 50}%`;
+          pin.textContent = r.id;
+          pin.onclick = () => { selectedId = r.id; render(); };
+          mapEl.appendChild(pin);
+        });
+
+        const listEl = document.getElementById("list");
+        listEl.innerHTML = rows.length ? rows.map((r) => {
+          const badgeCls = r.capture_source === "live_camera_fallback_user"
+            ? "badge review" : r.capture_source === "simulated_camera" ? "badge test" : "badge";
+          return `
+            <div class="item ${r.id === selectedId ? "active" : ""}" data-id="${r.id}">
+              <div class="item-top">
+                <strong>${r.id} · ${catDisplay(r)}</strong>
+                <span class="badge">${STATUS_LABELS[r.status] || r.status}</span>
+              </div>
+              <div class="sub" style="margin-top:4px;">${r.place} ・ ${r.captured_at}</div>
+              <div style="margin-top:6px;"><span class="${badgeCls}">${captureLabel(r.capture_source)}</span></div>
+            </div>
+          `;
+        }).join("") : `<div class="sub">条件に一致する報告はありません。</div>`;
+
+        listEl.querySelectorAll(".item").forEach((el) => {
+          el.addEventListener("click", () => { selectedId = el.dataset.id; render(); });
+        });
+
+        renderDetail(rows.find((r) => r.id === selectedId) || null);
+      }
+
+      function renderDetail(r) {
+        const el = document.getElementById("detail");
+        if (!r) { el.innerHTML = `<div class="sub">表示する報告を選択してください。</div>`; return; }
+        el.innerHTML = `
+          <div class="item-top">
+            <h2>${r.id}：${catDisplay(r)}</h2>
+            <span class="badge">${STATUS_LABELS[r.status] || r.status}</span>
+          </div>
+          <div class="sub">${r.place}（エリア ${r.area_code}）</div>
+          <div class="meta">
+            <div><span>撮影状態</span><strong>${captureLabel(r.capture_source)}</strong></div>
+            <div><span>撮影日時</span><strong>${r.captured_at}</strong></div>
+            <div><span>規模</span><strong>${r.scale_tier || "-"}</strong></div>
+            <div><span>座標 / 精度</span><strong>${r.coords.lat}, ${r.coords.lng} (±${r.coords.accuracy_m ?? "-"}m)</strong></div>
+          </div>
+          <label class="sub">対応ステータスを更新</label>
+          <div class="row">
+            <button class="ghost" type="button" onclick="ViewerApp.setStatus('${r.id}','pending')">未対応</button>
+            <button class="ghost" type="button" onclick="ViewerApp.setStatus('${r.id}','reviewing')">確認中</button>
+            <button class="primary" type="button" onclick="ViewerApp.setStatus('${r.id}','resolved')">回収完了</button>
+          </div>
+          <details style="margin-top:14px;">
+            <summary class="sub" style="cursor:pointer;">JSON データを確認</summary>
+            <textarea readonly>${JSON.stringify(r, null, 2)}</textarea>
+          </details>
+        `;
+      }
+
+      function addFromPayload(obj) {
+        const id = obj.id || `R-${Math.floor(200 + Math.random() * 799)}`;
+        const entry = {
+          id,
+          place: obj.place || "投稿地点（01103）",
+          capture_source: obj.capture_source || "none",
+          used_fallback_facing: Boolean(obj.used_fallback_facing),
+          captured_at: obj.captured_at || "未記録",
+          trash_category: obj.trash_category || "other",
+          trash_category_other: obj.trash_category_other || null,
+          scale_tier: obj.scale_tier || "-",
+          coords: obj.coords || { lat: 43.076, lng: 141.362, accuracy_m: null },
+          area_code: obj.area_code || "01103",
+          status: "pending",
+          mapPos: { x: 50, y: 50 }
+        };
+        reports.unshift(entry);
+        selectedId = entry.id;
+        save();
+        render();
+      }
+
+      return {
+        render,
+        setStatus(id, status) {
+          const target = reports.find((r) => r.id === id);
+          if (target) { target.status = status; save(); render(); }
+        },
+        openImport() { document.getElementById("import-modal").style.display = "flex"; },
+        closeImport() { document.getElementById("import-modal").style.display = "none"; },
+        resetSample() {
+          reports = structuredClone(SAMPLE_REPORTS);
+          selectedId = reports[0].id;
+          save();
+          render();
+        },
+        applyImport() {
+          const raw = document.getElementById("import-json").value.trim();
+          if (!raw) return;
+          try {
+            addFromPayload(JSON.parse(raw));
+            closeImport();
+          } catch {
+            alert("JSON の形式を確認してください。");
+          }
+        },
+        addFromPayload
+      };
+    })();
+
+    document.addEventListener("DOMContentLoaded", () => {
+      toggleOtherCategory();
+      ViewerApp.render();
+      activateTab(readTabFromHash(), { updateHash: false });
+    });
+  </script>
 </body>
 </html>

@@ -230,7 +230,6 @@
           <button class="btn" id="start-btn" type="button" onclick="startCam('environment')">カメラを起動</button>
           <button class="btn" id="shot-btn" type="button" onclick="takeShot()" disabled>シャッター</button>
           <button class="btn sec" id="retake-btn" type="button" onclick="retake()" disabled>撮り直す</button>
-          <button class="btn sec" type="button" onclick="simShot()">仮記録</button>
         </div>
 
         <div class="err-box" id="err-box"></div>
@@ -346,7 +345,6 @@
         <option value="all">撮影区分：すべて</option>
         <option value="live_camera_environment">外カメラで撮影</option>
         <option value="live_camera_fallback_user">インカメラで撮影（審査対象）</option>
-        <option value="simulated_camera">仮記録（テスト用）</option>
       </select>
       <input id="search" type="search" placeholder="場所・自由記述で検索" oninput="ViewerApp.render()" />
       <button class="ghost" type="button" onclick="ViewerApp.openImport()">JSONを取り込む</button>
@@ -544,19 +542,6 @@
       document.getElementById("cam-msg").textContent = "撮影完了: " + capturedAt;
     }
 
-    function simShot() {
-      stopCam();
-      clearError();
-      activeFacing = "environment";
-      usedFallbackFacing = false;
-      document.getElementById("preview").style.display = "none";
-      captureSource = "simulated_camera";
-      capturedAt = new Date().toISOString();
-      submissionStatus = "pending";
-      readGeo();
-      document.getElementById("retake-btn").disabled = false;
-      document.getElementById("cam-msg").textContent = "仮記録を記録: " + capturedAt;
-    }
 
     function retake() {
       captureSource = null;
@@ -712,7 +697,6 @@
     function getCaptureLabel(src) {
       if (src === "live_camera_environment") return "外カメラで撮影";
       if (src === "live_camera_fallback_user") return "インカメラで撮影（審査対象）";
-      if (src === "simulated_camera") return "仮記録（テスト用）";
       return "未撮影";
     }
 
@@ -760,7 +744,7 @@
       } else if (!hasPhoto) {
         notice.className = "notice danger";
         notice.style.display = "block";
-        notice.textContent = "写真または仮記録がないため確定できません。STEP 1 に戻って撮影してください。";
+        notice.textContent = "写真が未撮影のため確定できません。STEP 1 に戻って撮影してください。";
         submitBtn.disabled = true;
       } else if (isOtherEmpty) {
         notice.className = "notice danger";
@@ -770,7 +754,6 @@
       } else if (isSimulated) {
         notice.className = "notice";
         notice.style.display = "block";
-        notice.textContent = "仮記録（テスト用）です。本番送信する場合は外カメラで撮影してください。";
       } else if (usedFallbackFacing) {
         notice.className = "notice";
         notice.style.display = "block";
@@ -844,7 +827,6 @@
       function captureLabel(src) {
         if (src === "live_camera_environment") return "外カメラで撮影";
         if (src === "live_camera_fallback_user") return "インカメラで撮影（審査対象）";
-        if (src === "simulated_camera") return "仮記録（テスト用）";
         return "未撮影";
       }
 

@@ -3060,5 +3060,107 @@
   document.addEventListener("click", () => setTimeout(renameConfirmMenuLabel, 60), true);
 })();
 </script>
+<style id="gb-header-center-and-right-zoom-kill">
+  header,
+  .app-header,
+  .topbar {
+    position: relative !important;
+    min-height: 62px !important;
+    height: 62px !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  .gb-brand-centered {
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+  }
+
+  .gb-brand-centered img,
+  .gb-brand-centered svg {
+    display: block !important;
+    margin: 0 !important;
+  }
+
+  /* 地図右側の + / - ズームボタンを強制非表示（左上の #gb-zoom-floating は維持） */
+  .leaflet-control-zoom,
+  .leaflet-top.leaflet-right,
+  .leaflet-right .leaflet-control-zoom,
+  .gb-hide-right-zoom {
+    display: none !important;
+  }
+</style>
+<script id="gb-header-center-and-right-zoom-kill-js">
+(() => {
+  function isPlusMinusText(s) {
+    const t = (s || "").replace(/\s+/g, "");
+    return t === "+−" || t === "+-" || t === "−+" || t === "-+" || t === "+" || t === "−" || t === "-";
+  }
+
+  function cleanHeaderAndRightZoom() {
+    const header = document.querySelector("header") || document.body.firstElementChild;
+    if (header) {
+      const brand =
+        header.querySelector("[data-gb-brand-reload]") ||
+        [...header.querySelectorAll("a, button, div, h1")].find((el) =>
+          (el.textContent || "").includes("ゴミバスターズ")
+        );
+      if (brand) {
+        brand.classList.add("gb-brand-centered");
+        brand.style.setProperty("top", "50%", "important");
+        brand.style.setProperty("transform", "translate(-50%, -50%)", "important");
+      }
+    }
+
+    // Leaflet 標準ズームを削除
+    document.querySelectorAll(".leaflet-control-zoom").forEach((el) => el.remove());
+
+    // 画面右端付近にある独立した + / - コントロールを非表示化
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1200;
+    const nodes = [...document.querySelectorAll("div, section, aside, nav")];
+    for (const el of nodes) {
+      if (
+        el.id === "gb-zoom-floating" ||
+        el.id === "gb-header-menu-btn" ||
+        el.id === "gb-menu-panel" ||
+        el.closest("#gb-zoom-floating, #gb-header-menu-btn, #gb-menu-panel, header, footer")
+      ) {
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0 || r.width > 96 || r.height > 180) continue;
+      if (r.left < vw * 0.72) continue;
+
+      const btns = [...el.querySelectorAll("button, a")];
+      const labels = btns.map((b) => (b.textContent || b.getAttribute("aria-label") || "").trim());
+      const hasZoomPair =
+        btns.length >= 2 &&
+        labels.some((l) => l.includes("+") || l.includes("拡大")) &&
+        labels.some((l) => l.includes("−") || l.includes("-") || l.includes("縮小"));
+
+      if (hasZoomPair || isPlusMinusText(el.textContent)) {
+        el.classList.add("gb-hide-right-zoom");
+        el.style.setProperty("display", "none", "important");
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(cleanHeaderAndRightZoom, 200));
+  } else {
+    setTimeout(cleanHeaderAndRightZoom, 200);
+  }
+  window.addEventListener("resize", () => setTimeout(cleanHeaderAndRightZoom, 120), { passive: true });
+  document.addEventListener("click", () => setTimeout(cleanHeaderAndRightZoom, 160), true);
+})();
+</script>
 </body>
 </html>

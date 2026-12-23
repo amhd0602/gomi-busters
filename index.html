@@ -3162,5 +3162,27 @@
   document.addEventListener("click", () => setTimeout(cleanHeaderAndRightZoom, 160), true);
 })();
 </script>
+<style id="gb-remove-left-zoom-style">
+  #gb-zoom-floating,
+  .gb-zoom-floating,
+  .gb-map-top-controls,
+  .gb-map-zoom-group {
+    display: none !important;
+  }
+</style>
+<script id="gb-remove-left-zoom-js">
+(() => {
+  function removeLeftZoom() {
+    document.querySelectorAll("#gb-zoom-floating, .gb-zoom-floating, .gb-map-zoom-group").forEach((el) => el.remove());
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", removeLeftZoom);
+  } else {
+    removeLeftZoom();
+  }
+  setTimeout(removeLeftZoom, 250);
+  document.addEventListener("click", () => setTimeout(removeLeftZoom, 120), true);
+})();
+</script>
 </body>
 </html>

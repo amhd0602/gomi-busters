@@ -3184,5 +3184,129 @@
   document.addEventListener("click", () => setTimeout(removeLeftZoom, 120), true);
 })();
 </script>
+<style id="gb-map-home-and-order-style">
+  .gb-brand-centered {
+    cursor: pointer !important;
+    user-select: none !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+<script id="gb-map-home-and-order-js">
+(() => {
+  const ORDER = [
+    { key: "confirm", label: "地図" },
+    { key: "report", label: "報告" },
+    { key: "settings", label: "設定" },
+  ];
+
+  function activateMapHomeIfDefault() {
+    const hash = (location.hash || "").trim().toLowerCase();
+    if (!hash || hash === "#" || hash === "#viewer" || hash === "#map") {
+      document.body.classList.add("gb-mode-confirm");
+      const mapBtn = [...document.querySelectorAll("header button, header a, [role='tab']")].find((el) => {
+        if (el.closest("#gb-menu-panel, #gb-header-menu-btn")) return false;
+        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+        return t === "確認" || t === "地図";
+      });
+      if (mapBtn && !mapBtn.dataset.gbAutoOpened) {
+        mapBtn.dataset.gbAutoOpened = "1";
+        mapBtn.click();
+      }
+    }
+  }
+
+  function reorderMenuItems() {
+    const panel = document.getElementById("gb-menu-panel");
+    if (!panel) return;
+
+    const existing = [...panel.querySelectorAll("button, a")];
+    const findByKey = (key) =>
+      existing.find((el) => {
+        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (key === "confirm") return t === "地図" || t === "確認" || t === "確認（地図）";
+        if (key === "report") return t === "報告";
+        if (key === "settings") return t === "設定";
+        return false;
+      });
+
+    const clickTab = (key) => {
+      const targetLabels =
+        key === "confirm" ? ["確認", "地図"] : key === "report" ? ["報告"] : ["設定"];
+      const btn = [...document.querySelectorAll("header button, header a, [role='tab']")].find((el) => {
+        if (el.closest("#gb-menu-panel, #gb-header-menu-btn")) return false;
+        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+        return targetLabels.includes(t);
+      });
+      if (btn) btn.click();
+      if (key === "confirm") {
+        document.body.classList.add("gb-mode-confirm");
+        if (location.hash !== "#viewer") location.hash = "#viewer";
+      } else {
+        document.body.classList.remove("gb-mode-confirm");
+      }
+    };
+
+    const backdrop = document.getElementById("gb-menu-backdrop");
+    const closeMenu = () => {
+      panel.classList.remove("is-open");
+      if (backdrop) backdrop.classList.remove("is-open");
+    };
+
+    const orderedNodes = ORDER.map(({ key, label }) => {
+      let el = findByKey(key);
+      if (!el) {
+        el = document.createElement("button");
+        el.type = "button";
+      }
+      el.textContent = label;
+      el.dataset.gbNav = key;
+      el.onclick = () => {
+        clickTab(key);
+        closeMenu();
+      };
+      return el;
+    });
+
+    panel.replaceChildren(...orderedNodes);
+  }
+
+  function bindBrandReload() {
+    const header = document.querySelector("header") || document.body.firstElementChild;
+    if (!header) return;
+    const brand =
+      header.querySelector("[data-gb-brand-reload]") ||
+      header.querySelector(".gb-brand-centered") ||
+      [...header.querySelectorAll("a, button, div, h1")].find((el) =>
+        (el.textContent || "").includes("ゴミバスターズ")
+      );
+    if (!brand) return;
+    brand.classList.add("gb-brand-centered");
+    if (brand.dataset.gbReloadBound === "1") return;
+    brand.dataset.gbReloadBound = "1";
+    brand.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      location.reload();
+    });
+  }
+
+  function boot() {
+    bindBrandReload();
+    reorderMenuItems();
+    activateMapHomeIfDefault();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 160));
+  } else {
+    setTimeout(boot, 160);
+  }
+  window.addEventListener("hashchange", activateMapHomeIfDefault);
+  document.addEventListener("click", () => setTimeout(() => {
+    bindBrandReload();
+    reorderMenuItems();
+  }, 80), true);
+})();
+</script>
 </body>
 </html>

@@ -577,6 +577,99 @@
         padding: 6px 0;
       }
 /* gb-confirm-map-hero-end */
+    /* gb-minpoke-confirm-start */
+      /* ヘッダー中央にゴミバスターズ＋ロゴを配置 */
+      header,
+      .app-header,
+      .topbar {
+        position: relative;
+      }
+
+      .gb-brand-centered {
+        position: absolute !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        margin: 0 !important;
+        white-space: nowrap !important;
+        z-index: 20;
+      }
+
+      /* 確認モード時はサブタブ・統計・リストを隠し、全画面マップ化 */
+      body.gb-mode-confirm #viewer-subtabs,
+      body.gb-mode-confirm .viewer-subtabs,
+      body.gb-mode-confirm [data-subtabs],
+      body.gb-mode-confirm .gb-subtabs-wrap,
+      body.gb-mode-confirm #viewer-gps-gate,
+      body.gb-mode-confirm #viewer-gps-status,
+      body.gb-mode-confirm #viewer-radius-bar,
+      body.gb-mode-confirm #list,
+      body.gb-mode-confirm .gb-confirm-stats,
+      body.gb-mode-confirm .gb-confirm-list {
+        display: none !important;
+      }
+
+      body.gb-mode-confirm main,
+      body.gb-mode-confirm #app,
+      body.gb-mode-confirm .confirm-view,
+      body.gb-mode-confirm #viewer,
+      body.gb-mode-confirm #viewer-panel {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+
+      body.gb-mode-confirm #viewer-map,
+      body.gb-mode-confirm .viewer-map,
+      body.gb-mode-confirm .gb-confirm-map {
+        position: relative !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: calc(100dvh - 156px - env(safe-area-inset-bottom, 0px)) !important;
+        min-height: 420px !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        z-index: 1;
+      }
+
+      /* 地図上の最小限フローティング操作（現在地再センタリング） */
+      .gb-recenter-btn {
+        position: fixed;
+        right: 14px;
+        bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+        z-index: 950;
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        border: 1px solid rgba(15, 23, 42, 0.16);
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 18px;
+        font-weight: 700;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+        cursor: pointer;
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+
+      body.gb-mode-confirm .gb-recenter-btn {
+        display: inline-flex;
+      }
+
+      .gb-pin-dot {
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        border: 2.5px solid #ffffff;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.45);
+      }
+/* gb-minpoke-confirm-end */
     </style>
 </head>
 <body>
@@ -2175,6 +2268,228 @@
   document.addEventListener("click", scheduleMapSync, true);
 })();
 /* gb-confirm-map-hero-js-end */
+/* gb-minpoke-confirm-js-start */
+(() => {
+  let mapInstance = null;
+  let pinLayer = null;
+  let userMarker = null;
+  let lastCoords = [43.0634, 141.3558]; // フォールバック（札幌中心部付近）
+  let syncTimer = null;
+
+  function isConfirmActive() {
+    const activeTab = [...document.querySelectorAll("button, [role='tab'], a")].find((el) => {
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (t !== "確認") return false;
+      return (
+        el.classList.contains("active") ||
+        el.classList.contains("is-active") ||
+        el.getAttribute("aria-selected") === "true" ||
+        el.getAttribute("aria-current") === "page"
+      );
+    });
+    if (activeTab) return true;
+    const mapEl = document.querySelector("#viewer-map, .viewer-map");
+    return !!(mapEl && mapEl.offsetParent !== null);
+  }
+
+  function centerBrandInHeader() {
+    const header = document.querySelector("header") || document.body.firstElementChild;
+    if (!header) return;
+    const brand =
+      header.querySelector("[data-gb-brand-reload]") ||
+      [...header.querySelectorAll("a, button, div, h1")].find((el) =>
+        (el.textContent || "").includes("ゴミバスターズ")
+      );
+    if (brand && !brand.classList.contains("gb-brand-centered")) {
+      brand.classList.add("gb-brand-centered");
+    }
+  }
+
+  function removeSubtabs() {
+    [...document.querySelectorAll("button, [role='tab']")].forEach((el) => {
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (t.startsWith("1. 最寄りの情報") || t.startsWith("2. 検索")) {
+        const wrap = el.closest("#viewer-subtabs, .viewer-subtabs, .gb-subtabs-wrap") || el;
+        wrap.remove();
+      }
+    });
+  }
+
+  function findLeafletMap() {
+    if (mapInstance && mapInstance._container) return mapInstance;
+    if (!window.L) return null;
+    for (const k of Object.keys(window)) {
+      const v = window[k];
+      if (v && typeof v === "object" && typeof v.setView === "function" && typeof v.addLayer === "function") {
+        mapInstance = v;
+        return mapInstance;
+      }
+    }
+    const container = document.querySelector("#viewer-map, .viewer-map, .leaflet-container");
+    if (container && container._leaflet_map) {
+      mapInstance = container._leaflet_map;
+      return mapInstance;
+    }
+    return null;
+  }
+
+  function collectReports() {
+    const out = [];
+    // 1) グローバル配列の探索
+    for (const k of ["reports", "REPORTS", "gomiReports", "reportList", "items"]) {
+      const arr = window[k];
+      if (Array.isArray(arr)) {
+        arr.forEach((r) => {
+          const lat = Number(r?.lat ?? r?.latitude ?? r?.coords?.lat);
+          const lng = Number(r?.lng ?? r?.lon ?? r?.longitude ?? r?.coords?.lng);
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            out.push({
+              id: r.id || r.code || "報告",
+              title: r.title || r.category || r.type || "ごみ報告",
+              status: String(r.status || r.state || ""),
+              lat,
+              lng,
+            });
+          }
+        });
+      }
+    }
+    if (out.length) return out;
+
+    // 2) localStorage 内の緯度経度付きレコード探索
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        const raw = localStorage.getItem(key);
+        if (!raw || (!raw.includes("lat") && !raw.includes("latitude"))) continue;
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.reports) ? parsed.reports : [];
+        list.forEach((r) => {
+          const lat = Number(r?.lat ?? r?.latitude);
+          const lng = Number(r?.lng ?? r?.lon ?? r?.longitude);
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            out.push({
+              id: r.id || r.code || "報告",
+              title: r.title || r.category || "ごみ報告",
+              status: String(r.status || ""),
+              lat,
+              lng,
+            });
+          }
+        });
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function statusColor(status) {
+    if (status.includes("完了") || status.includes("done") || status.includes("resolved")) return "#16a34a";
+    if (status.includes("確認") || status.includes("審査") || status.includes("pending")) return "#eab308";
+    return "#dc2626";
+  }
+
+  function renderPins(map) {
+    if (!window.L || !map) return;
+    if (!pinLayer) {
+      pinLayer = L.layerGroup().addTo(map);
+    } else {
+      pinLayer.clearLayers();
+    }
+
+    const reports = collectReports();
+    reports.forEach((r) => {
+      const color = statusColor(r.status);
+      const icon = L.divIcon({
+        className: "",
+        html: `<div class="gb-pin-dot" style="background:${color};"></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+      });
+      const marker = L.marker([r.lat, r.lng], { icon });
+      marker.bindPopup(`<strong>${r.id}</strong><br>${r.title}<br>状態: ${r.status || "未対応"}`);
+      marker.addTo(pinLayer);
+    });
+  }
+
+  function ensureRecenterButton(map) {
+    let btn = document.getElementById("gb-recenter-btn");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "gb-recenter-btn";
+      btn.type = "button";
+      btn.className = "gb-recenter-btn";
+      btn.title = "現在地へ戻る";
+      btn.setAttribute("aria-label", "現在地へ戻る");
+      btn.textContent = "◎";
+      btn.addEventListener("click", () => focusCurrentLocation(map, true));
+      document.body.appendChild(btn);
+    }
+  }
+
+  function focusCurrentLocation(map, forceZoom = false) {
+    if (!map) return;
+    if (!navigator.geolocation) {
+      map.setView(lastCoords, forceZoom ? 16 : map.getZoom() || 16);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        lastCoords = [pos.coords.latitude, pos.coords.longitude];
+        map.setView(lastCoords, forceZoom ? 16 : Math.max(map.getZoom() || 16, 15));
+        if (window.L) {
+          if (userMarker) map.removeLayer(userMarker);
+          userMarker = L.circleMarker(lastCoords, {
+            radius: 8,
+            color: "#ffffff",
+            weight: 2.5,
+            fillColor: "#0284c7",
+            fillOpacity: 1,
+          }).addTo(map).bindPopup("現在地");
+        }
+      },
+      () => {
+        map.setView(lastCoords, forceZoom ? 16 : map.getZoom() || 16);
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+    );
+  }
+
+  function applyMinpokeConfirm() {
+    centerBrandInHeader();
+    const confirmMode = isConfirmActive();
+    document.body.classList.toggle("gb-mode-confirm", confirmMode);
+    if (!confirmMode) return;
+
+    removeSubtabs();
+    const map = findLeafletMap();
+    if (map) {
+      ensureRecenterButton(map);
+      renderPins(map);
+      focusCurrentLocation(map, false);
+      setTimeout(() => {
+        try { map.invalidateSize(); } catch (_) {}
+      }, 120);
+    }
+  }
+
+  function scheduleApply() {
+    if (syncTimer) return;
+    syncTimer = setTimeout(() => {
+      syncTimer = null;
+      applyMinpokeConfirm();
+    }, 120);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(applyMinpokeConfirm, 200));
+  } else {
+    setTimeout(applyMinpokeConfirm, 200);
+  }
+  document.addEventListener("click", scheduleApply, true);
+  window.addEventListener("resize", scheduleApply, { passive: true });
+})();
+/* gb-minpoke-confirm-js-end */
   </script>
 </body>
 </html>

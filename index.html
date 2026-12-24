@@ -1050,6 +1050,51 @@
       startCam("environment");
     }
 
+    window.addEventListener("gb:capture-ready", async (ev) => {
+      const pending = ev.detail || window.__gbPendingCapture;
+      if (!pending || !pending.resizedBlob) return;
+      const dataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ""));
+        r.onerror = reject;
+        r.readAsDataURL(pending.resizedBlob);
+      });
+      const img = document.getElementById("preview");
+      if (img && dataUrl) {
+        img.src = dataUrl;
+        img.style.display = "block";
+      }
+      stopCam?.();
+      clearError?.();
+      captureSource = "live_camera_environment";
+      capturedAt = new Date(pending.capturedAt || Date.now()).toISOString();
+      submissionStatus = "pending";
+      readGeo?.();
+      const retakeBtn = document.getElementById("retake-btn");
+      if (retakeBtn) retakeBtn.disabled = false;
+      const msgEl = document.getElementById("cam-msg");
+      if (msgEl) msgEl.textContent = "撮影完了（縮小済）: " + capturedAt;
+      if (window.GB_ANALYZE_URL) {
+        try {
+          const fd = new FormData();
+          fd.append("image", pending.resizedBlob, "capture.jpg");
+          fd.append("captured_at", capturedAt);
+          const res = await fetch(window.GB_ANALYZE_URL, { method: "POST", body: fd });
+          if (res.ok) {
+            const analysis = await res.json();
+            pending.analysis = analysis;
+            if (analysis.trash_category && document.getElementById("cat")) {
+              document.getElementById("cat").value = analysis.trash_category;
+            }
+            if (msgEl && analysis.summary) msgEl.textContent = "AI判別: " + analysis.summary;
+          }
+        } catch (err) {
+          console.warn("GB_ANALYZE_URL failed:", err);
+        }
+      }
+      if (typeof renderStep4 === "function") renderStep4();
+    });
+
     function stopCam() {
       if (stream) {
         stream.getTracks().forEach((t) => t.stop());
@@ -1259,11 +1304,27 @@
       document.getElementById("out").textContent = JSON.stringify(payload, null, 2);
     }
 
-    function confirmSubmission() {
+    async function confirmSubmission() {
       const payload = buildPayload();
       const hasPhoto = Boolean(captureSource && captureSource !== "none" && capturedAt);
       const isOtherEmpty = payload.trash_category === "other" && !payload.trash_category_other;
       if (!hasPhoto || isOtherEmpty) return;
+      const pending = window.__gbPendingCapture || null;
+      if (window.GB_SAVE_URL) {
+        const fd = new FormData();
+        fd.append("payload", JSON.stringify({ ...payload, ai_analysis: pending?.analysis ?? null }));
+        if (pending?.resizedBlob) fd.append("image", pending.resizedBlob, "capture.jpg");
+        const res = await fetch(window.GB_SAVE_URL, { method: "POST", body: fd });
+        if (!res.ok) {
+          const notice = document.getElementById("s4-notice");
+          if (notice) {
+            notice.className = "notice danger";
+            notice.style.display = "block";
+            notice.textContent = "サーバー保存に失敗しました（HTTP " + res.status + "）。";
+          }
+          return;
+        }
+      }
       submissionStatus = "submitted";
       ViewerApp.addFromPayload(payload);
       renderStep4();
@@ -3817,6 +3878,41 @@
     if (trigger) trigger.click();
   }
 
+  async function resizeImageFile(file, maxEdge = 1280, quality = 0.82) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    return await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+  }
+
+  function ensureCameraInput() {
+    let input = document.getElementById("gb-camera-capture-input");
+    if (input) return input;
+    input = document.createElement("input");
+    input.id = "gb-camera-capture-input";
+    input.type = "file";
+    input.accept = "image/*";
+    input.capture = "environment";
+    input.hidden = true;
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      input.value = "";
+      if (!file) return;
+      const resizedBlob = await resizeImageFile(file, 1280, 0.82);
+      const pending = { file, resizedBlob, capturedAt: Date.now() };
+      window.__gbPendingCapture = pending;
+      window.dispatchEvent(new CustomEvent("gb:capture-ready", { detail: pending }));
+      openReportFlow();
+    });
+    document.body.appendChild(input);
+    return input;
+  }
+
   function ensureFab() {
     if (!document.body) return;
     let btn = document.getElementById("gb-map-camera-fab");
@@ -3833,7 +3929,7 @@
       btn.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        openReportFlow();
+        ensureCameraInput().click();
       }, true);
       btn.dataset.gbBound = "1";
     }

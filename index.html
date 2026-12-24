@@ -3748,9 +3748,6 @@
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    pointer-events: auto !important;
     cursor: pointer !important;
     padding: 0 !important;
     box-shadow:
@@ -3765,53 +3762,46 @@
     stroke: #38bdf8 !important;
     fill: none !important;
   }
+  html[data-gb-menu-open="1"] #gb-map-camera-fab,
+  body.gb-menu-open #gb-map-camera-fab,
+  html[data-gb-route="report"] #gb-map-camera-fab,
+  body[data-gb-route="report"] #gb-map-camera-fab {
+    display: none !important;
+    pointer-events: none !important;
+  }
 </style>
 <script id="gb-map-fab-js">
 (() => {
-  const CANDIDATE_URLS = ["report.html", "report/index.html", "pages/report.html", "src/report.html"];
-  const DETECTED_URL = null;
   const CAM_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
 
-  let navigating = false;
-
-  async function openReportPage() {
-    if (navigating) return;
-    navigating = true;
-    try {
-      const urls = [DETECTED_URL, ...CANDIDATE_URLS].filter(Boolean);
-      for (const url of urls) {
-        try {
-          const res = await fetch(url, { method: "HEAD", cache: "no-store" });
-          if (res.ok) {
-            window.location.assign(url);
-            return;
-          }
-        } catch (_) {}
-      }
-
-      const existingTrigger = [...document.querySelectorAll("a, button")].find((el) => {
-        if (el.id === "gb-map-camera-fab") return false;
-        const href = (el.getAttribute("href") || "").toLowerCase();
-        const label = (el.textContent || el.getAttribute("aria-label") || "").trim();
-        return href.includes("report") || /報告|通報|投稿/.test(label);
+  function openReportFlow() {
+    // 1. ページ内の報告パネル（#panel-post）があれば切り替え
+    const viewerTab = document.getElementById("tab-viewer");
+    const panelPost = document.getElementById("panel-post");
+    if (panelPost) {
+      document.querySelectorAll('[role="tabpanel"]').forEach((el) => {
+        el.classList.remove("is-active");
+        el.hidden = el.id !== "panel-post";
       });
-      if (existingTrigger) {
-        existingTrigger.click();
-        return;
-      }
-
-      if (document.getElementById("report") || location.hash === "#report") {
-        location.hash = "#report";
-        return;
-      }
-
-      alert("報告ページが見つかりません。HTMLファイル名を確認してください。");
-    } finally {
-      setTimeout(() => { navigating = false; }, 1200);
+      panelPost.hidden = false;
+      panelPost.classList.add("is-active");
+      if (viewerTab) viewerTab.setAttribute("aria-selected", "false");
+      document.documentElement.setAttribute("data-gb-route", "report");
+      panelPost.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
     }
+
+    // 2. 既存の報告トリガがあればクリック（外部404ファイルは叩かない）
+    const trigger = [...document.querySelectorAll("a, button")].find((el) => {
+      if (el.id === "gb-map-camera-fab") return false;
+      const href = (el.getAttribute("href") || "").toLowerCase();
+      if (href.endsWith(".html") && href.includes("report")) return false;
+      return /報告|通報|投稿/.test((el.textContent || "").trim());
+    });
+    if (trigger) trigger.click();
   }
 
-  function ensureMapFab() {
+  function ensureFab() {
     if (!document.body) return;
     let btn = document.getElementById("gb-map-camera-fab");
     if (!btn) {
@@ -3820,140 +3810,31 @@
       btn.type = "button";
       document.body.appendChild(btn);
     }
-    btn.setAttribute("aria-label", "報告ページを開く");
-    btn.title = "報告ページを開く";
-    if (!btn.querySelector("svg")) {
-      btn.innerHTML = CAM_ICON_SVG;
-    }
-    if (btn.dataset.gbReportLinkBound !== "1") {
+    btn.setAttribute("aria-label", "報告を開く");
+    btn.title = "報告を開く";
+    if (!btn.querySelector("svg")) btn.innerHTML = CAM_ICON_SVG;
+    if (btn.dataset.gbBound !== "1") {
       btn.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        openReportPage();
+        openReportFlow();
       }, true);
-      btn.dataset.gbReportLinkBound = "1";
+      btn.dataset.gbBound = "1";
     }
   }
 
-  ensureMapFab();
-  document.addEventListener("DOMContentLoaded", ensureMapFab);
-  window.addEventListener("load", ensureMapFab);
-
-  const observer = new MutationObserver(() => {
-    if (!document.getElementById("gb-map-camera-fab")) {
-      ensureMapFab();
-    }
-  });
-  const startObserver = () => {
-    if (document.body) {
-      observer.observe(document.body, { childList: true, subtree: true });
-    }
-  };
-  if (document.body) startObserver();
-  else document.addEventListener("DOMContentLoaded", startObserver);
-
-  setInterval(ensureMapFab, 1500);
-})();
-</script>
-<style id="gb-map-fab-hide-report">
-  html[data-gb-route="report"] #gb-map-camera-fab,
-  body[data-gb-route="report"] #gb-map-camera-fab {
-    display: none !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-</style>
-<script id="gb-map-fab-route-guard">
-(() => {
-  const REPORT_RE = /(?:^|[/?#])(?:report|submit|post)(?:[/?#.]|$)/i;
-  const FORCE_HIDE = false;
-
-  function isReportRoute() {
-    if (FORCE_HIDE) return true;
-    const loc = `${location.pathname}${location.search}${location.hash}`;
-    return REPORT_RE.test(loc);
+  function syncState() {
+    ensureFab();
+    const panelPost = document.getElementById("panel-post");
+    const onReportPanel = Boolean(panelPost && !panelPost.hidden && panelPost.classList.contains("is-active") && getComputedStyle(panelPost).display !== "none");
+    document.documentElement.setAttribute("data-gb-route", onReportPanel ? "report" : "map");
   }
 
-  function syncFabVisibility() {
-    const hide = isReportRoute();
-    const routeVal = hide ? "report" : "map";
-    document.documentElement.setAttribute("data-gb-route", routeVal);
-    if (document.body) {
-      document.body.setAttribute("data-gb-route", routeVal);
-    }
-    const fab = document.getElementById("gb-map-camera-fab");
-    if (fab) {
-      if (hide) {
-        fab.remove();
-      } else {
-        fab.style.removeProperty("display");
-      }
-    }
-  }
-
-  syncFabVisibility();
-  document.addEventListener("DOMContentLoaded", syncFabVisibility);
-  window.addEventListener("hashchange", syncFabVisibility);
-  window.addEventListener("popstate", syncFabVisibility);
-  setInterval(syncFabVisibility, 500);
-})();
-</script>
-<style id="gb-map-fab-menu-hide-style">
-  html[data-gb-menu-open="1"] #gb-map-camera-fab,
-  body.gb-menu-open #gb-map-camera-fab {
-    display: none !important;
-    pointer-events: none !important;
-  }
-</style>
-<script id="gb-map-fab-menu-hide-js">
-(() => {
-  function isVisible(el) {
-    if (!el) return false;
-    const cs = getComputedStyle(el);
-    if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
-    const r = el.getBoundingClientRect();
-    return r.width > 20 && r.height > 20;
-  }
-
-  function isMenuOpen() {
-    // 明確なモーダル・ダイアログ・開いているドロワーのみ
-    const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')];
-    if (dialogs.some(isVisible)) return true;
-
-    const openDrawers = [...document.querySelectorAll('.drawer.is-open, .menu.is-open, .nav-drawer.is-open, .popover.is-open')];
-    if (openDrawers.some(isVisible)) return true;
-
-    // 3本線ボタン側の aria-expanded="true" かつ、その近くに開いたメニューがある場合のみ
-    const menuTriggers = [...document.querySelectorAll('button[aria-expanded="true"]')].filter(
-      (el) => el.id !== "gb-map-camera-fab" && /menu|nav|ham|drawer/i.test(el.className + " " + el.id + " " + (el.getAttribute("aria-label") || ""))
-    );
-    if (menuTriggers.length > 0) {
-      const hasOpenPopup = [...document.querySelectorAll('div, nav, ul, section, aside')].some((el) => {
-        if (el.id === "gb-map-camera-fab" || el.closest("#gb-map-camera-fab")) return false;
-        const r = el.getBoundingClientRect();
-        if (r.width < 120 || r.height < 80 || r.left > 240 || r.top > 320) return false;
-        const cs = getComputedStyle(el);
-        if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
-        return (cs.position === "fixed" || cs.position === "absolute") && /rgb\(255,\s*255,\s*255\)|rgba\(255,\s*255,\s*255/.test(cs.backgroundColor);
-      });
-      if (hasOpenPopup) return true;
-    }
-
-    return false;
-  }
-
-  function syncMenuGuard() {
-    const open = isMenuOpen();
-    document.documentElement.setAttribute("data-gb-menu-open", open ? "1" : "0");
-    if (document.body) {
-      document.body.classList.toggle("gb-menu-open", open);
-    }
-  }
-
-  syncMenuGuard();
-  document.addEventListener("DOMContentLoaded", syncMenuGuard);
-  window.addEventListener("load", syncMenuGuard);
-  setInterval(syncMenuGuard, 400);
+  syncState();
+  document.addEventListener("DOMContentLoaded", syncState);
+  window.addEventListener("hashchange", syncState);
+  window.addEventListener("popstate", syncState);
+  setInterval(syncState, 600);
 })();
 </script>
 </body>

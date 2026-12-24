@@ -3841,6 +3841,11 @@
   body:has(#gb-menu-panel.is-open) #gb-map-camera-fab {
     display: none !important;
   }
+  body.gb-mode-settings #gb-map-camera-fab,
+  body:has(#gb-settings-panel.is-active) #gb-map-camera-fab {
+    display: none !important;
+    pointer-events: none !important;
+  }
   html[data-gb-menu-open="1"] #gb-map-camera-fab,
   body.gb-menu-open #gb-map-camera-fab,
   html[data-gb-route="report"] #gb-map-camera-fab,

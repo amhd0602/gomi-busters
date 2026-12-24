@@ -3769,7 +3769,8 @@
 </style>
 <script id="gb-map-fab-js">
 (() => {
-  const REPORT_URL = "report.html";
+  const CANDIDATE_URLS = ['report.html', 'report/index.html', 'pages/report.html', 'src/report.html'];
+  const DETECTED_URL = None;
   const CAM_ICON_SVG = `
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
@@ -3777,14 +3778,36 @@
     </svg>
   `.trim();
 
-  function openReportPage() {
-    const target = REPORT_URL.trim();
-    if (!target) return;
-    if (target.startsWith("#")) {
-      location.hash = target;
+  async function openReportPage() {
+    const existingTrigger = [...document.querySelectorAll("a, button")].find((el) => {
+      if (el.id === "gb-map-camera-fab") return false;
+      const href = (el.getAttribute("href") || "").toLowerCase();
+      const label = (el.textContent || el.getAttribute("aria-label") || "").trim();
+      return href.includes("report") || /報告|通報|投稿/.test(label);
+    });
+
+    const urlsToTry = [DETECTED_URL, ...CANDIDATE_URLS].filter(Boolean);
+    for (const url of urlsToTry) {
+      try {
+        const res = await fetch(url, { method: "HEAD", cache: "no-store" });
+        if (res.ok) {
+          window.location.assign(url);
+          return;
+        }
+      } catch (_) {}
+    }
+
+    if (existingTrigger) {
+      existingTrigger.click();
       return;
     }
-    window.location.assign(target);
+
+    if (document.getElementById("report") || location.hash === "#report") {
+      location.hash = "#report";
+      return;
+    }
+
+    alert("報告ページのファイルが見つかりませんでした。ターミナルの検索結果を確認して URL を指定してください。");
   }
 
   function ensureMapFab() {

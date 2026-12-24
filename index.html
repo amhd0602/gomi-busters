@@ -3651,5 +3651,82 @@
   setTimeout(ensureGuideUI, 200);
 })();
 </script>
+<style id="gb-brand-metallic-style">
+  .gb-brand-logo-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: calc(100vw - 180px);
+    height: 44px;
+    pointer-events: auto;
+  }
+  .gb-brand-logo-wrap svg,
+  .gb-brand-logo-wrap img {
+    display: block;
+    max-height: 42px;
+    width: auto;
+    max-width: 100%;
+    filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.7));
+  }
+</style>
+<script id="gb-brand-metallic-js">
+(() => {
+  const LOGO_SVG = `
+    <svg viewBox="0 0 460 64" height="42" role="img" aria-label="ゴミバスターズ" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gbMetalGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7dd3fc"/>
+          <stop offset="46%" stop-color="#0284c7"/>
+          <stop offset="52%" stop-color="#0f172a"/>
+          <stop offset="100%" stop-color="#2563eb"/>
+        </linearGradient>
+        <filter id="gbGlow" x="-15%" y="-25%" width="130%" height="150%">
+          <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#38bdf8" flood-opacity="0.85"/>
+        </filter>
+      </defs>
+      <g filter="url(#gbGlow)" font-family="'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif" font-weight="900" font-style="italic" font-size="40" letter-spacing="1.5">
+        <text x="12" y="47" fill="url(#gbMetalGrad)" stroke="#ffffff" stroke-width="5" paint-order="stroke fill">ゴミ</text>
+        <g transform="translate(128, 32)">
+          <circle r="22" fill="none" stroke="#ef4444" stroke-width="6.5"/>
+          <path d="M-8-7h16l-1.3 18h-13.4z" fill="#93c5fd" opacity="0.9"/>
+          <path d="M-11-9h22" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+          <line x1="-15" y1="15" x2="15" y2="-15" stroke="#ef4444" stroke-width="6.5" stroke-linecap="round"/>
+        </g>
+        <text x="162" y="47" fill="url(#gbMetalGrad)" stroke="#ffffff" stroke-width="5" paint-order="stroke fill">バスターズ</text>
+      </g>
+    </svg>
+  `.trim();
+
+  function applyMetallicBrand() {
+    const header = document.querySelector("header") || document.body.firstElementChild;
+    if (!header) return;
+    const brand =
+      header.querySelector("[data-gb-brand-reload]") ||
+      header.querySelector(".gb-brand-centered") ||
+      [...header.querySelectorAll("a, button, div, h1")].find((el) =>
+        (el.textContent || "").includes("ゴミバスターズ")
+      );
+    if (!brand || brand.dataset.gbMetallicApplied === "1") return;
+
+    brand.classList.add("gb-brand-centered", "gb-brand-logo-wrap");
+    brand.innerHTML = LOGO_SVG;
+    brand.dataset.gbMetallicApplied = "1";
+
+    const img = new Image();
+    img.onload = () => {
+      img.alt = "ゴミバスターズ";
+      brand.replaceChildren(img);
+    };
+    img.src = "assets/logo-gomi-busters.png";
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(applyMetallicBrand, 180));
+  } else {
+    setTimeout(applyMetallicBrand, 180);
+  }
+  document.addEventListener("click", () => setTimeout(applyMetallicBrand, 120), true);
+})();
+</script>
 </body>
 </html>

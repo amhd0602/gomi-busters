@@ -2320,11 +2320,13 @@
           if (mapInstance && mapInstance._container) return mapInstance;
           if (!window.L) return null;
           for (const k of Object.keys(window)) {
-            const v = window[k];
-            if (v && typeof v === "object" && typeof v.setView === "function" && typeof v.addLayer === "function") {
-              mapInstance = v;
-              return mapInstance;
-            }
+            try {
+              const v = window[k];
+              if (v && typeof v === "object" && typeof v.setView === "function" && typeof v.addLayer === "function") {
+                mapInstance = v;
+                return mapInstance;
+              }
+            } catch (_) { /* クロスオリジンのwindowなどは読み飛ばす */ }
           }
           const container = document.querySelector("#viewer-map, .viewer-map, .leaflet-container");
           if (container && container._leaflet_map) {

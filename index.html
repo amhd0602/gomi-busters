@@ -3734,6 +3734,39 @@
   document.addEventListener("click", () => setTimeout(applyMetallicBrand, 120), true);
 })();
 </script>
+<style id="gb-map-fab-style">
+  #gb-map-camera-fab {
+    position: fixed !important;
+    top: calc(62px + 12px + env(safe-area-inset-top, 0px)) !important;
+    left: 16px !important;
+    z-index: 9999 !important;
+    width: 52px !important;
+    height: 52px !important;
+    border-radius: 9999px !important;
+    border: 1.5px solid rgba(125, 211, 252, 0.9) !important;
+    background: radial-gradient(circle at 30% 25%, #0f3552 0%, #071926 72%) !important;
+    color: #38bdf8 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    padding: 0 !important;
+    box-shadow:
+      0 8px 22px rgba(2, 6, 23, 0.45),
+      0 0 14px rgba(56, 189, 248, 0.5) !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #gb-map-camera-fab svg {
+    width: 24px !important;
+    height: 24px !important;
+    display: block !important;
+    stroke: #38bdf8 !important;
+    fill: none !important;
+  }
+</style>
 <script id="gb-map-fab-js">
 (() => {
   const REPORT_URL = "report.html";
@@ -3760,7 +3793,6 @@
       btn = document.createElement("button");
       btn.id = "gb-map-camera-fab";
       btn.type = "button";
-      btn.className = "gb-map-camera-fab";
       document.body.appendChild(btn);
     }
     btn.setAttribute("aria-label", "報告ページを開く");
@@ -3782,7 +3814,8 @@
   } else {
     ensureMapFab();
   }
-  setTimeout(ensureMapFab, 250);
+  setTimeout(ensureMapFab, 300);
+  setTimeout(ensureMapFab, 1000);
 })();
 </script>
 </body>

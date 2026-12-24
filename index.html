@@ -3720,13 +3720,6 @@
     if (brand.dataset.gbMetallicApplied !== "1") {
       brand.innerHTML = LOGO_SVG;
       brand.dataset.gbMetallicApplied = "1";
-
-      const img = new Image();
-      img.onload = () => {
-        img.alt = "ゴミバスターズ";
-        brand.replaceChildren(img);
-      };
-      img.src = "assets/logo-gomi-busters.png";
     } else {
       const svg = brand.querySelector("svg");
       if (svg) svg.setAttribute("height", "32");

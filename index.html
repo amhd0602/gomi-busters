@@ -3769,48 +3769,51 @@
 </style>
 <script id="gb-map-fab-js">
 (() => {
-  const CANDIDATE_URLS = ['report.html', 'report/index.html', 'pages/report.html', 'src/report.html'];
-  const DETECTED_URL = None;
-  const CAM_ICON_SVG = `
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-      <circle cx="12" cy="13" r="4"/>
-    </svg>
-  `.trim();
+  const CANDIDATE_URLS = ["report.html", "report/index.html", "pages/report.html", "src/report.html"];
+  const DETECTED_URL = null;
+  const CAM_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+
+  let navigating = false;
 
   async function openReportPage() {
-    const existingTrigger = [...document.querySelectorAll("a, button")].find((el) => {
-      if (el.id === "gb-map-camera-fab") return false;
-      const href = (el.getAttribute("href") || "").toLowerCase();
-      const label = (el.textContent || el.getAttribute("aria-label") || "").trim();
-      return href.includes("report") || /報告|通報|投稿/.test(label);
-    });
+    if (navigating) return;
+    navigating = true;
+    try {
+      const urls = [DETECTED_URL, ...CANDIDATE_URLS].filter(Boolean);
+      for (const url of urls) {
+        try {
+          const res = await fetch(url, { method: "HEAD", cache: "no-store" });
+          if (res.ok) {
+            window.location.assign(url);
+            return;
+          }
+        } catch (_) {}
+      }
 
-    const urlsToTry = [DETECTED_URL, ...CANDIDATE_URLS].filter(Boolean);
-    for (const url of urlsToTry) {
-      try {
-        const res = await fetch(url, { method: "HEAD", cache: "no-store" });
-        if (res.ok) {
-          window.location.assign(url);
-          return;
-        }
-      } catch (_) {}
+      const existingTrigger = [...document.querySelectorAll("a, button")].find((el) => {
+        if (el.id === "gb-map-camera-fab") return false;
+        const href = (el.getAttribute("href") || "").toLowerCase();
+        const label = (el.textContent || el.getAttribute("aria-label") || "").trim();
+        return href.includes("report") || /報告|通報|投稿/.test(label);
+      });
+      if (existingTrigger) {
+        existingTrigger.click();
+        return;
+      }
+
+      if (document.getElementById("report") || location.hash === "#report") {
+        location.hash = "#report";
+        return;
+      }
+
+      alert("報告ページが見つかりません。HTMLファイル名を確認してください。");
+    } finally {
+      setTimeout(() => { navigating = false; }, 1200);
     }
-
-    if (existingTrigger) {
-      existingTrigger.click();
-      return;
-    }
-
-    if (document.getElementById("report") || location.hash === "#report") {
-      location.hash = "#report";
-      return;
-    }
-
-    alert("報告ページのファイルが見つかりませんでした。ターミナルの検索結果を確認して URL を指定してください。");
   }
 
   function ensureMapFab() {
+    if (!document.body) return;
     let btn = document.getElementById("gb-map-camera-fab");
     if (!btn) {
       btn = document.createElement("button");
@@ -3820,8 +3823,9 @@
     }
     btn.setAttribute("aria-label", "報告ページを開く");
     btn.title = "報告ページを開く";
-    btn.innerHTML = CAM_ICON_SVG;
-
+    if (!btn.querySelector("svg")) {
+      btn.innerHTML = CAM_ICON_SVG;
+    }
     if (btn.dataset.gbReportLinkBound !== "1") {
       btn.addEventListener("click", (e) => {
         e.preventDefault();
@@ -3832,13 +3836,24 @@
     }
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", ensureMapFab);
-  } else {
-    ensureMapFab();
-  }
-  setTimeout(ensureMapFab, 300);
-  setTimeout(ensureMapFab, 1000);
+  ensureMapFab();
+  document.addEventListener("DOMContentLoaded", ensureMapFab);
+  window.addEventListener("load", ensureMapFab);
+
+  const observer = new MutationObserver(() => {
+    if (!document.getElementById("gb-map-camera-fab")) {
+      ensureMapFab();
+    }
+  });
+  const startObserver = () => {
+    if (document.body) {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+  };
+  if (document.body) startObserver();
+  else document.addEventListener("DOMContentLoaded", startObserver);
+
+  setInterval(ensureMapFab, 1500);
 })();
 </script>
 </body>

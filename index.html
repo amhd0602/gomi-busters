@@ -680,12 +680,12 @@
         <img class="brand-icon" src="./icons/icon-192.png" alt="" width="28" height="28" />
       </div>
       <div class="tablist" role="tablist" aria-label="画面切り替え">
-        <button class="tab-btn" role="tab" id="tab-viewer" aria-controls="panel-viewer" aria-selected="true" data-tab="viewer">確認</button>
+        <button class="tab-btn" role="tab" id="tab-viewer" aria-controls="panel-viewer" aria-selected="false" data-tab="viewer">確認</button>
       </div>
     </div>
   </header>
 
-  <section class="tab-panel gb-post" id="panel-post" role="tabpanel" aria-labelledby="tab-post">
+  <section class="tab-panel gb-post is-active" id="panel-post" role="tabpanel" aria-labelledby="tab-post">
     <main>
       <div class="stepper">
         <button class="step active" data-s="1">1. カメラ</button>
@@ -800,7 +800,7 @@
     </main>
   </section>
 
-  <section class="tab-panel gb-viewer is-active" id="panel-viewer" role="tabpanel" aria-labelledby="tab-viewer">
+  <section class="tab-panel gb-viewer" id="panel-viewer" role="tabpanel" aria-labelledby="tab-viewer">
     <div class="toolbar">
       <select id="filter-cat" onchange="ViewerApp.render()">
         <option value="all">ごみ種別：すべて</option>
@@ -893,11 +893,11 @@
 
     function readTabFromHash() {
       const key = location.hash.replace(/^#/, "").toLowerCase();
-      return VALID_TABS.has(key) ? key : "viewer";
+      return VALID_TABS.has(key) ? key : "post";
     }
 
     function activateTab(tabName, { updateHash = false } = {}) {
-      const target = VALID_TABS.has(tabName) ? tabName : "viewer";
+      const target = VALID_TABS.has(tabName) ? tabName : "post";
       if (target !== "post") stopCam();
 
       tabBtns.forEach((btn) => {

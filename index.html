@@ -3844,6 +3844,9 @@
 })();
 </script>
 <style id="gb-map-fab-menu-hide-style">
+  body:has(#gb-menu-panel.is-open) #gb-map-camera-fab {
+    display: none !important;
+  }
   html[data-gb-menu-open="1"] #gb-map-camera-fab,
   body.gb-menu-open #gb-map-camera-fab,
   html[data-gb-route="report"] #gb-map-camera-fab,
@@ -3853,57 +3856,5 @@
     pointer-events: none !important;
   }
 </style>
-<script id="gb-map-fab-menu-hide-js">
-(() => {
-  function rectsOverlap(a, b) {
-    return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
-  }
-
-  function isOverlayBlockingFab(fab) {
-    if (!fab) return false;
-    const fabRect = fab.getBoundingClientRect();
-    if (fabRect.width === 0 || fabRect.height === 0) return false;
-
-    const nodes = document.querySelectorAll("div, nav, ul, section, aside, dialog, [role='menu'], [role='dialog']");
-    for (const el of nodes) {
-      if (el === fab || el.contains(fab) || fab.contains(el)) continue;
-      if (el.id === "gb-map-camera-fab") continue;
-      const cs = getComputedStyle(el);
-      if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) continue;
-      if (cs.position !== "fixed" && cs.position !== "absolute" && el.tagName !== "DIALOG") continue;
-
-      const r = el.getBoundingClientRect();
-      if (r.width < 80 || r.height < 60) continue;
-      // 画面全体を覆うマップコンテナ自体は除外
-      if (r.width >= window.innerWidth * 0.95 && r.height >= window.innerHeight * 0.7) continue;
-
-      const z = Number.parseInt(cs.zIndex, 10);
-      const isHighOrLight = (Number.isFinite(z) && z >= 500) || /255,\s*255,\s*255/.test(cs.backgroundColor);
-      if (isHighOrLight && rectsOverlap(fabRect, r)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function syncMenuGuard() {
-    const fab = document.getElementById("gb-map-camera-fab");
-    const open = isOverlayBlockingFab(fab);
-    document.documentElement.setAttribute("data-gb-menu-open", open ? "1" : "0");
-    if (document.body) {
-      document.body.classList.toggle("gb-menu-open", open);
-    }
-  }
-
-  syncMenuGuard();
-  const obs = new MutationObserver(syncMenuGuard);
-  const start = () => {
-    if (document.body) obs.observe(document.body, { attributes: true, childList: true, subtree: true });
-  };
-  if (document.body) start();
-  else document.addEventListener("DOMContentLoaded", start);
-  setInterval(syncMenuGuard, 200);
-})();
-</script>
 </body>
 </html>

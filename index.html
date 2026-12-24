@@ -2448,7 +2448,7 @@
         }
       },
       () => {
-        map.setView(lastCoords, forceZoom ? 16 : map.getZoom() || 16);
+    try { map.setView(lastCoords, forceZoom ? 16 : map.getZoom() || 16); } catch (_) {}
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
     );

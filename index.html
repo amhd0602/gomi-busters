@@ -2315,21 +2315,26 @@
   }
 
   function findLeafletMap() {
-    if (mapInstance && mapInstance._container) return mapInstance;
-    if (!window.L) return null;
-    for (const k of Object.keys(window)) {
-      const v = window[k];
-      if (v && typeof v === "object" && typeof v.setView === "function" && typeof v.addLayer === "function") {
-        mapInstance = v;
-        return mapInstance;
-      }
+    // gb-safe-map-guard
+    try {
+          if (mapInstance && mapInstance._container) return mapInstance;
+          if (!window.L) return null;
+          for (const k of Object.keys(window)) {
+            const v = window[k];
+            if (v && typeof v === "object" && typeof v.setView === "function" && typeof v.addLayer === "function") {
+              mapInstance = v;
+              return mapInstance;
+            }
+          }
+          const container = document.querySelector("#viewer-map, .viewer-map, .leaflet-container");
+          if (container && container._leaflet_map) {
+            mapInstance = container._leaflet_map;
+            return mapInstance;
+          }
+          return null;
+    } catch (_) {
+      return null;
     }
-    const container = document.querySelector("#viewer-map, .viewer-map, .leaflet-container");
-    if (container && container._leaflet_map) {
-      mapInstance = container._leaflet_map;
-      return mapInstance;
-    }
-    return null;
   }
 
   function collectReports() {
@@ -2461,11 +2466,12 @@
     if (!confirmMode) return;
 
     removeSubtabs();
-    const map = findLeafletMap();
+    let map = null;
+    try { map = findLeafletMap(); } catch (_) { map = null; }
     if (map) {
-      ensureRecenterButton(map);
-      renderPins(map);
-      focusCurrentLocation(map, false);
+      try { ensureRecenterButton(map); } catch (_) {}
+      try { renderPins(map); } catch (_) {}
+      try { focusCurrentLocation(map, false); } catch (_) {}
       setTimeout(() => {
         try { map.invalidateSize(); } catch (_) {}
       }, 120);

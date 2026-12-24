@@ -3899,51 +3899,61 @@
 })();
 </script>
 <style id="gb-map-fab-menu-hide-style">
-  body.gb-menu-open #gb-map-camera-fab,
-  html[data-gb-menu-open="1"] #gb-map-camera-fab {
+  html[data-gb-menu-open="1"] #gb-map-camera-fab,
+  body.gb-menu-open #gb-map-camera-fab {
     display: none !important;
-    visibility: hidden !important;
     pointer-events: none !important;
   }
 </style>
 <script id="gb-map-fab-menu-hide-js">
 (() => {
+  function isVisible(el) {
+    if (!el) return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 20 && r.height > 20;
+  }
+
   function isMenuOpen() {
-    if (document.querySelector('[role="dialog"][aria-modal="true"], dialog[open], .modal.is-open, .drawer.is-open, .menu.is-open')) {
-      return true;
+    // 明確なモーダル・ダイアログ・開いているドロワーのみ
+    const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')];
+    if (dialogs.some(isVisible)) return true;
+
+    const openDrawers = [...document.querySelectorAll('.drawer.is-open, .menu.is-open, .nav-drawer.is-open, .popover.is-open')];
+    if (openDrawers.some(isVisible)) return true;
+
+    // 3本線ボタン側の aria-expanded="true" かつ、その近くに開いたメニューがある場合のみ
+    const menuTriggers = [...document.querySelectorAll('button[aria-expanded="true"]')].filter(
+      (el) => el.id !== "gb-map-camera-fab" && /menu|nav|ham|drawer/i.test(el.className + " " + el.id + " " + (el.getAttribute("aria-label") || ""))
+    );
+    if (menuTriggers.length > 0) {
+      const hasOpenPopup = [...document.querySelectorAll('div, nav, ul, section, aside')].some((el) => {
+        if (el.id === "gb-map-camera-fab" || el.closest("#gb-map-camera-fab")) return false;
+        const r = el.getBoundingClientRect();
+        if (r.width < 120 || r.height < 80 || r.left > 240 || r.top > 320) return false;
+        const cs = getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
+        return (cs.position === "fixed" || cs.position === "absolute") && /rgb\(255,\s*255,\s*255\)|rgba\(255,\s*255,\s*255/.test(cs.backgroundColor);
+      });
+      if (hasOpenPopup) return true;
     }
-    const expanded = document.querySelector('[aria-expanded="true"]');
-    if (expanded && expanded.id !== "gb-map-camera-fab") {
-      return true;
-    }
-    // 画像のような白背景のメニュー/ポップオーバーが画面左上に開いているか検知
-    const candidates = [...document.querySelectorAll("div, nav, ul, section, aside")];
-    return candidates.some((el) => {
-      if (el.id === "gb-map-camera-fab" || el.closest("#gb-map-camera-fab")) return false;
-      const r = el.getBoundingClientRect();
-      if (r.width < 120 || r.height < 80 || r.left > 160 || r.top > 240) return false;
-      const cs = getComputedStyle(el);
-      if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
-      const bg = cs.backgroundColor;
-      const isLightCard = /rgb\(255,\s*255,\s*255\)|rgba\(255,\s*255,\s*255/.test(bg);
-      return isLightCard && (cs.position === "fixed" || cs.position === "absolute");
-    });
+
+    return false;
   }
 
   function syncMenuGuard() {
     const open = isMenuOpen();
     document.documentElement.setAttribute("data-gb-menu-open", open ? "1" : "0");
-    document.body && document.body.classList.toggle("gb-menu-open", open);
+    if (document.body) {
+      document.body.classList.toggle("gb-menu-open", open);
+    }
   }
 
   syncMenuGuard();
-  const obs = new MutationObserver(syncMenuGuard);
-  const start = () => {
-    if (document.body) obs.observe(document.body, { attributes: true, childList: true, subtree: true });
-  };
-  if (document.body) start();
-  else document.addEventListener("DOMContentLoaded", start);
-  setInterval(syncMenuGuard, 250);
+  document.addEventListener("DOMContentLoaded", syncMenuGuard);
+  window.addEventListener("load", syncMenuGuard);
+  setInterval(syncMenuGuard, 400);
 })();
 </script>
 </body>

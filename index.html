@@ -678,6 +678,49 @@
     transition: opacity 0.12s ease-out;
   }
 </style>
+<style id="gb-auth-modal-style">
+.gb-auth-backdrop[hidden] { display: none; }
+.gb-auth-backdrop {
+  position: fixed; inset: 0; z-index: 9999;
+  display: grid; place-items: center; padding: 16px;
+  background: rgba(15, 23, 42, 0.55);
+}
+.gb-auth-modal {
+  width: min(460px, 100%); background: #fff; border-radius: 6px;
+  overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+.gb-auth-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; background: #64748b; color: #fff;
+}
+.gb-auth-header h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.gb-auth-close {
+  width: 32px; height: 32px; border: 0; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28); color: #fff; font-size: 20px; cursor: pointer;
+}
+.gb-auth-body { padding: 18px; display: grid; gap: 10px; }
+.gb-oauth-btn {
+  display: grid; grid-template-columns: 36px 1fr; align-items: center;
+  height: 48px; padding: 0 14px; border: 0; color: #fff; font-size: 15px; cursor: pointer;
+}
+.gb-oauth-btn.is-twitter { background: #00a8e8; }
+.gb-oauth-btn.is-google  { background: #d94336; }
+.gb-oauth-btn.is-apple   { background: #0b0b0c; }
+.gb-oauth-icon { font-weight: 700; font-size: 18px; text-align: left; }
+.gb-auth-divider { width: 100%; border: 0; border-top: 1px solid #cbd5e1; margin: 6px 0; }
+.gb-auth-form { display: grid; gap: 10px; }
+.gb-auth-form input {
+  height: 44px; padding: 0 12px; border: 1px solid #cbd5e1; font-size: 15px;
+}
+.gb-auth-submit {
+  height: 48px; border: 0; background: #00a8e8; color: #fff; font-size: 16px; cursor: pointer;
+}
+.gb-auth-links {
+  display: flex; justify-content: space-between; gap: 12px;
+  margin-top: 4px; font-size: 14px;
+}
+.gb-auth-links a { color: #0284c7; text-decoration: none; }
+</style>
 </head>
 <body>
   <header>
@@ -3967,5 +4010,86 @@
     pointer-events: none !important;
   }
 </style>
+<div id="gb-auth-backdrop" class="gb-auth-backdrop" hidden>
+  <div class="gb-auth-modal" role="dialog" aria-modal="true" aria-labelledby="gb-auth-title">
+    <div class="gb-auth-header">
+      <h2 id="gb-auth-title">ログイン</h2>
+      <button type="button" class="gb-auth-close" id="gb-auth-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="gb-auth-body">
+      <button type="button" class="gb-oauth-btn is-twitter" data-provider="twitter">
+        <span class="gb-oauth-icon" aria-hidden="true">𝕏</span>
+        <span>Twitterでログイン</span>
+      </button>
+      <button type="button" class="gb-oauth-btn is-google" data-provider="google">
+        <span class="gb-oauth-icon" aria-hidden="true">G</span>
+        <span>Googleでログイン</span>
+      </button>
+      <button type="button" class="gb-oauth-btn is-apple" data-provider="apple">
+        <span class="gb-oauth-icon" aria-hidden="true"></span>
+        <span>Appleでログイン</span>
+      </button>
+      <hr class="gb-auth-divider" />
+      <form id="gb-auth-form" class="gb-auth-form">
+        <input type="text" name="identifier" placeholder="ID or Email" autocomplete="username" required />
+        <input type="password" name="password" placeholder="Password" autocomplete="current-password" required />
+        <button type="submit" class="gb-auth-submit">ログイン</button>
+      </form>
+      <div class="gb-auth-links">
+        <a href="#signup" id="gb-auth-signup">新規登録はこちら</a>
+        <a href="#reset" id="gb-auth-reset">パスワードを忘れた場合</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script id="gb-auth-modal-script">
+(() => {
+  const backdrop = document.getElementById("gb-auth-backdrop");
+  const form = document.getElementById("gb-auth-form");
+  function openAuthModal() {
+    if (!backdrop) return;
+    backdrop.hidden = false;
+    backdrop.querySelector('input[name="identifier"]')?.focus();
+  }
+  function closeAuthModal() {
+    if (backdrop) backdrop.hidden = true;
+  }
+  window.openAuthModal = openAuthModal;
+  window.closeAuthModal = closeAuthModal;
+
+  document.getElementById("gb-auth-close")?.addEventListener("click", closeAuthModal);
+  backdrop?.addEventListener("click", (e) => {
+    if (e.target === backdrop) closeAuthModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && backdrop && !backdrop.hidden) closeAuthModal();
+  });
+  document.querySelectorAll(".gb-oauth-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      window.GB_ON_OAUTH?.(btn.dataset.provider);
+    });
+  });
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    await window.GB_ON_LOGIN?.({
+      identifier: String(fd.get("identifier") || ""),
+      password: String(fd.get("password") || ""),
+    });
+  });
+
+  // 既存のログインボタンをフック（#gb-login-confirm 以外のログイン起動トリガ）
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button, a");
+    if (!btn || btn.id === "gb-login-confirm" || btn.closest("#gb-auth-backdrop")) return;
+    const label = (btn.textContent || "").trim();
+    if (/^ログイン$/.test(label) || btn.dataset.openLogin === "1") {
+      e.preventDefault();
+      e.stopPropagation();
+      openAuthModal();
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>

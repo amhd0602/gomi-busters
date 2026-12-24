@@ -3506,5 +3506,150 @@
   setTimeout(ensureLoginUI, 200);
 })();
 </script>
+<style id="gb-guide-c4-style">
+  .gb-header-guide-btn,
+  #gb-header-guide-btn {
+    position: fixed;
+    top: 10px;
+    right: 58px;
+    z-index: 1200;
+    width: 42px;
+    height: 42px;
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 10px;
+    color: #ffffff !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gb-header-guide-btn:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .gb-guide-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    background: rgba(15, 23, 42, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .gb-guide-backdrop.is-open {
+    display: flex;
+  }
+
+  .gb-guide-modal {
+    width: 100%;
+    max-width: 380px;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+    box-sizing: border-box;
+  }
+  .gb-guide-modal h2 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .gb-guide-modal ol {
+    margin: 0 0 14px;
+    padding-left: 20px;
+    font-size: 13px;
+    color: #334155;
+    line-height: 1.65;
+  }
+  .gb-guide-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .gb-guide-close {
+    appearance: none;
+    border: 0;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    background: #0284c7;
+    color: #ffffff;
+    cursor: pointer;
+  }
+</style>
+<script id="gb-guide-c4-js">
+(() => {
+  const C4_NO_RING_SVG = `
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 19.5V9.5L6.8 6v8.8l5.2 4.7z" fill="#facc15"/>
+      <path d="M12 19.5V9.5L17.2 6v8.8L12 19.5z" fill="#22c55e"/>
+    </svg>
+  `.trim();
+
+  function ensureGuideUI() {
+    if (document.getElementById("gb-header-guide-btn")) return;
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "gb-guide-backdrop";
+    backdrop.className = "gb-guide-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-labelledby", "gb-guide-title");
+
+    backdrop.innerHTML = `
+      <div class="gb-guide-modal">
+        <h2 id="gb-guide-title">初めての方へ</h2>
+        <ol>
+          <li><strong>地図</strong>：トップ画面で周辺の報告状況をすぐ確認できます。</li>
+          <li><strong>報告</strong>：左上の「≡」メニューから写真付きでゴミを報告できます。</li>
+          <li><strong>再読み込み</strong>：中央の「ゴミバスターズ」をタップするとトップへ戻ります。</li>
+        </ol>
+        <div class="gb-guide-actions">
+          <button type="button" class="gb-guide-close" id="gb-guide-close">とじる</button>
+        </div>
+      </div>
+    `;
+
+    const btn = document.createElement("button");
+    btn.id = "gb-header-guide-btn";
+    btn.type = "button";
+    btn.className = "gb-header-guide-btn";
+    btn.setAttribute("aria-label", "初めての方へ");
+    btn.innerHTML = C4_NO_RING_SVG;
+
+    const closeModal = () => backdrop.classList.remove("is-open");
+    const openModal = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      backdrop.classList.add("is-open");
+    };
+
+    btn.addEventListener("click", openModal);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+    backdrop.querySelector("#gb-guide-close").addEventListener("click", closeModal);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    document.body.append(btn, backdrop);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ensureGuideUI);
+  } else {
+    ensureGuideUI();
+  }
+  setTimeout(ensureGuideUI, 200);
+})();
+</script>
 </body>
 </html>

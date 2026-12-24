@@ -3346,6 +3346,7 @@
       history.replaceState(null, "", targetUrl);
     } catch (_) {}
     document.body.classList.add("gb-mode-confirm");
+    try { sessionStorage.setItem('gb_brand_reloading', '1'); } catch (_) {}
     location.replace(targetUrl);
   }
 

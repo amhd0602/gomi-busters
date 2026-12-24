@@ -4096,5 +4096,153 @@
   }, true);
 })();
 </script>
+<!-- GB_AUTH_HOOKS_START -->
+<script id="gb-auth-hooks-js">
+(() => {
+  const API_BASE = "";
+  const AUTH_STATE_KEY = "gb_auth_user_v1";
+  let isSubmitting = false;
+
+  const apiUrl = (path) => `${API_BASE}${path}`;
+
+  function getStoredUser() {
+    try {
+      return JSON.parse(sessionStorage.getItem(AUTH_STATE_KEY) || "null");
+    } catch {
+      return null;
+    }
+  }
+
+  function setStoredUser(user) {
+    try {
+      if (user) sessionStorage.setItem(AUTH_STATE_KEY, JSON.stringify(user));
+      else sessionStorage.removeItem(AUTH_STATE_KEY);
+    } catch {}
+  }
+
+  function setModalError(message) {
+    const el = document.querySelector("#gb-login-error, .gb-login-error, [data-gb-login-error]");
+    if (el) el.textContent = message || "";
+    else if (message) console.error("[GB_AUTH]", message);
+  }
+
+  function closeLoginModal() {
+    if (typeof window.closeLoginModal === "function") {
+      try { window.closeLoginModal(); } catch {}
+    }
+    const targets = [
+      document.getElementById("gb-login-backdrop"),
+      document.getElementById("gb-auth-backdrop"),
+      document.getElementById("gb-login-modal"),
+      document.querySelector(".gb-login-backdrop"),
+      document.querySelector("[data-gb-login-modal]"),
+    ].filter(Boolean);
+
+    for (const el of targets) {
+      el.classList.remove("is-open", "open", "active", "show");
+      el.setAttribute("aria-hidden", "true");
+      if (el.tagName === "DIALOG" && typeof el.close === "function") {
+        try { el.close(); } catch {}
+      }
+    }
+    setModalError("");
+  }
+
+  function applyAuthUI(user) {
+    window.GB_AUTH_USER = user || null;
+    setStoredUser(user || null);
+
+    const btn =
+      document.getElementById("gb-header-login-btn") ||
+      document.querySelector(".gb-header-login-btn");
+    if (btn) {
+      if (user) {
+        const label = user.name || user.email || "ログイン中";
+        btn.textContent = label;
+        btn.dataset.loggedIn = "1";
+        btn.setAttribute("aria-label", `アカウント: ${label}`);
+      } else {
+        btn.textContent = "ログイン";
+        btn.dataset.loggedIn = "0";
+        btn.setAttribute("aria-label", "ログイン");
+      }
+    }
+
+    document.querySelectorAll("[data-gb-auth-only]").forEach((el) => {
+      el.hidden = !user;
+    });
+    document.querySelectorAll("[data-gb-guest-only]").forEach((el) => {
+      el.hidden = Boolean(user);
+    });
+
+    window.dispatchEvent(new CustomEvent("gb:auth-changed", { detail: { user } }));
+  }
+
+  window.GB_ON_OAUTH = async (provider = "google") => {
+    if (isSubmitting) return;
+    isSubmitting = true;
+    setModalError("");
+    try {
+      const returnTo = encodeURIComponent(location.href);
+      location.assign(apiUrl(`/api/auth/oauth/${encodeURIComponent(provider)}?redirect_to=${returnTo}`));
+    } catch (err) {
+      isSubmitting = false;
+      setModalError("外部ログインの開始に失敗しました。");
+      throw err;
+    }
+  };
+
+  window.GB_ON_LOGIN = async (payload = {}) => {
+    if (isSubmitting) return null;
+    isSubmitting = true;
+    setModalError("");
+    try {
+      const res = await fetch(apiUrl("/api/auth/login"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || `ログインに失敗しました (${res.status})`);
+      }
+      const user = data.user || { email: payload.email || "" };
+      applyAuthUI(user);
+      closeLoginModal();
+      return data;
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : "ログイン処理でエラーが発生しました。");
+      throw err;
+    } finally {
+      isSubmitting = false;
+    }
+  };
+
+  window.GB_SYNC_AUTH = async () => {
+    const cached = getStoredUser();
+    if (cached) applyAuthUI(cached);
+    try {
+      const res = await fetch(apiUrl("/api/auth/me"), { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (data.user) {
+          applyAuthUI(data.user);
+          return data.user;
+        }
+      }
+      if (res.status === 401) applyAuthUI(null);
+    } catch {}
+    return null;
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { void window.GB_SYNC_AUTH(); }, { once: true });
+  } else {
+    void window.GB_SYNC_AUTH();
+  }
+})();
+</script>
+<!-- GB_AUTH_HOOKS_END -->
 </body>
 </html>

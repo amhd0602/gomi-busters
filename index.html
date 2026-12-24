@@ -3734,5 +3734,56 @@
   document.addEventListener("click", () => setTimeout(applyMetallicBrand, 120), true);
 })();
 </script>
+<script id="gb-map-fab-js">
+(() => {
+  const REPORT_URL = "report.html";
+  const CAM_ICON_SVG = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+      <circle cx="12" cy="13" r="4"/>
+    </svg>
+  `.trim();
+
+  function openReportPage() {
+    const target = REPORT_URL.trim();
+    if (!target) return;
+    if (target.startsWith("#")) {
+      location.hash = target;
+      return;
+    }
+    window.location.assign(target);
+  }
+
+  function ensureMapFab() {
+    let btn = document.getElementById("gb-map-camera-fab");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "gb-map-camera-fab";
+      btn.type = "button";
+      btn.className = "gb-map-camera-fab";
+      document.body.appendChild(btn);
+    }
+    btn.setAttribute("aria-label", "報告ページを開く");
+    btn.title = "報告ページを開く";
+    btn.innerHTML = CAM_ICON_SVG;
+
+    if (btn.dataset.gbReportLinkBound !== "1") {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openReportPage();
+      }, true);
+      btn.dataset.gbReportLinkBound = "1";
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ensureMapFab);
+  } else {
+    ensureMapFab();
+  }
+  setTimeout(ensureMapFab, 250);
+})();
+</script>
 </body>
 </html>

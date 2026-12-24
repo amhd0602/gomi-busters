@@ -4078,14 +4078,21 @@
     });
   });
 
-  // 既存のログインボタンをフック（#gb-login-confirm 以外のログイン起動トリガ）
+  // 既存のログインボタンをフック（#gb-header-login-btn 対応・既存モーダルとの二重起動防止）
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button, a");
     if (!btn || btn.id === "gb-login-confirm" || btn.closest("#gb-auth-backdrop")) return;
     const label = (btn.textContent || "").trim();
-    if (/^ログイン$/.test(label) || btn.dataset.openLogin === "1") {
+    const aria = (btn.getAttribute("aria-label") || "").trim();
+    if (
+      btn.id === "gb-header-login-btn" ||
+      /^ログイン$/.test(label) ||
+      /^ログイン$/.test(aria) ||
+      btn.dataset.openLogin === "1"
+    ) {
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
+      document.getElementById("gb-login-backdrop")?.classList.remove("is-open");
       openAuthModal();
     }
   }, true);

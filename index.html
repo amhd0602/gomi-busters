@@ -3856,5 +3856,48 @@
   setInterval(ensureMapFab, 1500);
 })();
 </script>
+<style id="gb-map-fab-hide-report">
+  html[data-gb-route="report"] #gb-map-camera-fab,
+  body[data-gb-route="report"] #gb-map-camera-fab {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+</style>
+<script id="gb-map-fab-route-guard">
+(() => {
+  const REPORT_RE = /(?:^|[/?#])(?:report|submit|post)(?:[/?#.]|$)/i;
+  const FORCE_HIDE = false;
+
+  function isReportRoute() {
+    if (FORCE_HIDE) return true;
+    const loc = `${location.pathname}${location.search}${location.hash}`;
+    return REPORT_RE.test(loc);
+  }
+
+  function syncFabVisibility() {
+    const hide = isReportRoute();
+    const routeVal = hide ? "report" : "map";
+    document.documentElement.setAttribute("data-gb-route", routeVal);
+    if (document.body) {
+      document.body.setAttribute("data-gb-route", routeVal);
+    }
+    const fab = document.getElementById("gb-map-camera-fab");
+    if (fab) {
+      if (hide) {
+        fab.remove();
+      } else {
+        fab.style.removeProperty("display");
+      }
+    }
+  }
+
+  syncFabVisibility();
+  document.addEventListener("DOMContentLoaded", syncFabVisibility);
+  window.addEventListener("hashchange", syncFabVisibility);
+  window.addEventListener("popstate", syncFabVisibility);
+  setInterval(syncFabVisibility, 500);
+})();
+</script>
 </body>
 </html>

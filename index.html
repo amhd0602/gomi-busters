@@ -3300,6 +3300,7 @@
     brand.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
+      try { sessionStorage.setItem('gb_brand_reloading', '1'); } catch (_) {}
       location.reload();
     });
   }

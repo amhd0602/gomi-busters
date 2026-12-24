@@ -3353,5 +3353,158 @@
   document.addEventListener("click", () => setTimeout(bindTopReload, 80), true);
 })();
 </script>
+<style id="gb-login-b1-style">
+  .gb-header-login-btn,
+  #gb-header-login-btn {
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    z-index: 1200;
+    width: 42px;
+    height: 42px;
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 10px;
+    color: #ffffff !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gb-header-login-btn:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .gb-login-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    background: rgba(15, 23, 42, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .gb-login-backdrop.is-open {
+    display: flex;
+  }
+
+  .gb-login-modal {
+    width: 100%;
+    max-width: 360px;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+    box-sizing: border-box;
+  }
+  .gb-login-modal h2 {
+    margin: 0 0 6px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .gb-login-modal p {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.5;
+  }
+  .gb-login-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  .gb-login-actions button {
+    appearance: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .gb-login-cancel {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+  }
+  .gb-login-submit {
+    border: 0;
+    background: #0284c7;
+    color: #ffffff;
+  }
+</style>
+<script id="gb-login-b1-js">
+(() => {
+  const B1_SVG = `
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+      <path d="M10 17l5-5-5-5"/>
+      <path d="M15 12H3"/>
+    </svg>
+  `.trim();
+
+  function ensureLoginUI() {
+    if (document.getElementById("gb-header-login-btn")) return;
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "gb-login-backdrop";
+    backdrop.className = "gb-login-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-labelledby", "gb-login-title");
+
+    backdrop.innerHTML = `
+      <div class="gb-login-modal">
+        <h2 id="gb-login-title">ログイン</h2>
+        <p>アカウント連携は準備中です。このままゲストとして地図・報告を利用できます。</p>
+        <div class="gb-login-actions">
+          <button type="button" class="gb-login-cancel" id="gb-login-close">閉じる</button>
+          <button type="button" class="gb-login-submit" id="gb-login-confirm">OK</button>
+        </div>
+      </div>
+    `;
+
+    const btn = document.createElement("button");
+    btn.id = "gb-header-login-btn";
+    btn.type = "button";
+    btn.className = "gb-header-login-btn";
+    btn.setAttribute("aria-label", "ログイン");
+    btn.innerHTML = B1_SVG;
+
+    const closeModal = () => backdrop.classList.remove("is-open");
+    const openModal = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      backdrop.classList.add("is-open");
+    };
+
+    btn.addEventListener("click", openModal);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+    backdrop.querySelector("#gb-login-close").addEventListener("click", closeModal);
+    backdrop.querySelector("#gb-login-confirm").addEventListener("click", closeModal);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    document.body.append(btn, backdrop);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ensureLoginUI);
+  } else {
+    ensureLoginUI();
+  }
+  setTimeout(ensureLoginUI, 200);
+})();
+</script>
 </body>
 </html>

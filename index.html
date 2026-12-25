@@ -1119,6 +1119,7 @@
       if (retakeBtn) retakeBtn.disabled = false;
       const msgEl = document.getElementById("cam-msg");
       if (msgEl) msgEl.textContent = "撮影完了（縮小済）: " + capturedAt;
+      window.GB_ANALYZE_URL = window.GB_ANALYZE_URL || "https://gomi-busters-api.amhd0602-ploop.workers.dev/analyze";
       if (window.GB_ANALYZE_URL) {
         try {
           const fd = new FormData();

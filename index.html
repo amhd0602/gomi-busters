@@ -3916,6 +3916,12 @@
     display: none !important;
     pointer-events: none !important;
   }
+  html[data-gb-route="report"] [role="tabpanel"]:not(#panel-post) {
+    display: none !important;
+  }
+  html[data-gb-route="report"] #gb-map-camera-fab {
+    display: none !important;
+  }
 </style>
 <script id="gb-map-fab-js">
 (() => {
@@ -3927,11 +3933,11 @@
     const panelPost = document.getElementById("panel-post");
     if (panelPost) {
       document.querySelectorAll('[role="tabpanel"]').forEach((el) => {
-        el.classList.remove("is-active");
-        el.hidden = el.id !== "panel-post";
+        const isTarget = el.id === "panel-post";
+        el.classList.toggle("is-active", isTarget);
+        el.hidden = !isTarget;
+        el.style.display = isTarget ? "" : "none";
       });
-      panelPost.hidden = false;
-      panelPost.classList.add("is-active");
       if (viewerTab) viewerTab.setAttribute("aria-selected", "false");
       document.documentElement.setAttribute("data-gb-route", "report");
       panelPost.scrollIntoView({ behavior: "smooth", block: "start" });

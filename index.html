@@ -3949,15 +3949,47 @@
   }
 
   async function resizeImageFile(file, maxEdge = 1280, quality = 0.82) {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close?.();
-    return await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    try {
+      let source = null;
+      let width = 0;
+      let height = 0;
+      if (typeof createImageBitmap === "function") {
+        try {
+          source = await createImageBitmap(file, { imageOrientation: "from-image" });
+        } catch {
+          source = await createImageBitmap(file);
+        }
+        width = source.width;
+        height = source.height;
+      } else {
+        const url = URL.createObjectURL(file);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = reject;
+            el.src = url;
+          });
+          source = img;
+          width = img.naturalWidth || img.width;
+          height = img.naturalHeight || img.height;
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      const scale = Math.min(1, maxEdge / Math.max(width || 1, height || 1));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round((width || 1) * scale));
+      canvas.height = Math.max(1, Math.round((height || 1) * scale));
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+      source.close?.();
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+      return blob || file;
+    } catch (err) {
+      console.warn("resizeImageFile fallback to original file:", err);
+      return file;
+    }
   }
 
   function ensureCameraInput() {
@@ -3973,11 +4005,18 @@
       const file = input.files && input.files[0];
       input.value = "";
       if (!file) return;
-      const resizedBlob = await resizeImageFile(file, 1280, 0.82);
-      const pending = { file, resizedBlob, capturedAt: Date.now() };
-      window.__gbPendingCapture = pending;
-      window.dispatchEvent(new CustomEvent("gb:capture-ready", { detail: pending }));
-      openReportFlow();
+      const msgEl = document.getElementById("cam-msg");
+      if (msgEl) msgEl.textContent = "画像を処理中...";
+      try {
+        const resizedBlob = await resizeImageFile(file, 1280, 0.82);
+        const pending = { file, resizedBlob, capturedAt: Date.now() };
+        window.__gbPendingCapture = pending;
+        openReportFlow();
+        window.dispatchEvent(new CustomEvent("gb:capture-ready", { detail: pending }));
+      } catch (err) {
+        console.warn("capture change failed:", err);
+        if (msgEl) msgEl.textContent = "撮影処理エラー: " + (err && err.message ? err.message : String(err));
+      }
     });
     document.body.appendChild(input);
     return input;

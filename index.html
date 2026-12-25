@@ -3919,8 +3919,15 @@
   html[data-gb-route="report"] [role="tabpanel"]:not(#panel-post) {
     display: none !important;
   }
-  html[data-gb-route="report"] #gb-map-camera-fab {
+  html[data-gb-route="report"] #gb-map-camera-fab,
+  html[data-gb-route="report"] #panel-viewer,
+  html[data-gb-route="report"] #viewer-map,
+  html[data-gb-route="report"] .leaflet-container:not(#post-map):not(#post-map *) {
     display: none !important;
+  }
+  html[data-gb-route="report"] #panel-post {
+    position: relative;
+    z-index: 20;
   }
 </style>
 <script id="gb-map-fab-js">
@@ -3939,6 +3946,7 @@
         el.style.display = isTarget ? "" : "none";
       });
       if (viewerTab) viewerTab.setAttribute("aria-selected", "false");
+      document.body.classList.remove("gb-mode-settings", "gb-mode-confirm", "gb-menu-open");
       document.documentElement.setAttribute("data-gb-route", "report");
       panelPost.scrollIntoView({ behavior: "smooth", block: "start" });
       return;

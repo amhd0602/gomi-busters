@@ -2227,23 +2227,35 @@
     return unique.filter(isVisible);
   }
 
-  function createSlot() {
+  function createSlot(index = 1, label = "広告スペース（PR）") {
     const slot = document.createElement("aside");
     slot.className = SLOT_CLASS;
-    slot.setAttribute(SLOT_ATTR, "1");
-    slot.setAttribute("aria-label", "広告スペース");
-    slot.textContent = "広告スペース（PR）";
+    slot.setAttribute(SLOT_ATTR, String(index));
+    slot.setAttribute("aria-label", `広告スペース${index}`);
+    slot.textContent = label;
     return slot;
   }
 
+  function createAdGroup() {
+    const wrap = document.createElement("div");
+    wrap.className = "gb-ad-row";
+    wrap.setAttribute(SLOT_ATTR, "group");
+    wrap.style.display = "grid";
+    wrap.style.gridTemplateColumns = window.innerWidth <= 520 ? "1fr" : "repeat(2, minmax(0, 1fr))";
+    wrap.style.gap = "8px";
+    wrap.appendChild(createSlot(1, "広告スペース（PR 1）"));
+    wrap.appendChild(createSlot(2, "広告スペース（PR 2）"));
+    return wrap;
+  }
+
   function ensureAdSlots() {
-    document.querySelectorAll(`[${SLOT_ATTR}]`).forEach((el) => el.remove());
+    document.querySelectorAll(`[${SLOT_ATTR}], .gb-ad-row`).forEach((el) => el.remove());
 
     const visiblePanels = findTabPanels();
     if (visiblePanels.length > 0) {
       visiblePanels.forEach((panel) => {
         if (!panel.querySelector(`[${SLOT_ATTR}]`)) {
-          panel.appendChild(createSlot());
+          panel.appendChild(createAdGroup());
         }
       });
       return;
@@ -2251,7 +2263,7 @@
 
     const fallback = document.querySelector("main") || document.querySelector("#app") || document.body;
     if (fallback) {
-      fallback.appendChild(createSlot());
+      fallback.appendChild(createAdGroup());
     }
   }
 
@@ -2800,10 +2812,22 @@
     border-top: 1px solid #cbd5e1;
     box-sizing: border-box;
   }
-  footer.gb-footer-fixed .gb-ad-slot {
-    margin: 0 auto !important;
-    min-height: 58px;
+  footer.gb-footer-fixed .gb-ad-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     max-width: 960px;
+    margin: 0 auto;
+  }
+  @media (max-width: 520px) {
+    footer.gb-footer-fixed .gb-ad-row {
+      grid-template-columns: 1fr;
+    }
+  }
+  footer.gb-footer-fixed .gb-ad-slot {
+    margin: 0 !important;
+    min-height: 58px;
+    max-width: none;
   }
   body {
     padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));

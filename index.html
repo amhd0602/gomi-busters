@@ -3925,9 +3925,18 @@
   html[data-gb-route="report"] .leaflet-container:not(#post-map):not(#post-map *) {
     display: none !important;
   }
+  header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 50 !important;
+  }
   html[data-gb-route="report"] #panel-post {
     position: relative;
-    z-index: 20;
+    z-index: 10;
+    scroll-margin-top: 76px;
+  }
+  html[data-gb-route="report"] .gb-post main {
+    padding-top: 8px;
   }
 </style>
 <script id="gb-map-fab-js">

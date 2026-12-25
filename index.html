@@ -756,6 +756,7 @@
           <button class="btn" id="start-btn" type="button" onclick="startCam('environment')">カメラを起動</button>
           <button class="btn" id="shot-btn" type="button" onclick="takeShot()" disabled>シャッター</button>
           <button class="btn sec" id="retake-btn" type="button" onclick="retake()" disabled>撮り直す</button>
+          <button class="btn sec" id="stop-cam-btn" type="button" onclick="stopCam()" disabled>× 停止</button>
         </div>
 
         <div class="err-box" id="err-box"></div>
@@ -1052,6 +1053,7 @@
         v.style.display = "block";
         document.getElementById("preview").style.display = "none";
         document.getElementById("shot-btn").disabled = false;
+        document.getElementById("stop-cam-btn").disabled = false;
         document.getElementById("retake-btn").disabled = true;
         document.getElementById("cam-msg").textContent = activeFacing === "environment"
           ? "カメラ起動中。シャッターを押してください。"
@@ -1145,6 +1147,8 @@
       }
       document.getElementById("video").style.display = "none";
       document.getElementById("shot-btn").disabled = true;
+      const stopBtn = document.getElementById("stop-cam-btn");
+      if (stopBtn) stopBtn.disabled = true;
     }
 
     function readGeo(onDone) {

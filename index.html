@@ -2641,7 +2641,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             id: r.id || r.code || "報告",
             title: r.title || r.place || r.category || r.type || "ごみ報告",
             status: String(r.status || r.state || ""),
-              imageUrl: r.image_url || r.photoDataUrl || r.photo || r.image || r.imageUrl || r.thumbnail || "",
+              imageUrl: r.image_data_url || r.image_url || r.photoDataUrl || r.photo || r.image || r.imageUrl || r.thumbnail || "",
             lat,
             lng,
           });
@@ -2665,7 +2665,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
               id: r.id || r.code || "報告",
               title: r.title || r.category || r.type || "ごみ報告",
               status: String(r.status || r.state || ""),
-              imageUrl: r.image_url || r.photoDataUrl || r.photo || r.image || r.imageUrl || r.thumbnail || "",
+              imageUrl: r.image_data_url || r.image_url || r.photoDataUrl || r.photo || r.image || r.imageUrl || r.thumbnail || "",
               lat,
               lng,
             });
@@ -2692,7 +2692,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
               id: r.id || r.code || "報告",
               title: r.title || r.category || "ごみ報告",
               status: String(r.status || ""),
-              imageUrl: r.image_url || r.photoDataUrl || r.photo || r.image || r.imageUrl || r.thumbnail || "",
+              imageUrl: r.image_data_url || r.image_url || r.photoDataUrl || r.photo || r.image || r.imageUrl || r.thumbnail || "",
               lat,
               lng,
             });
@@ -2718,29 +2718,52 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     }
 
     const reports = collectReports();
+    const groups = new Map();
+    const validReports = [];
+
     reports.forEach((r) => {
-      const color = statusColor(r.status);
-      const icon = L.divIcon({
-        className: "",
-        html: `<div class="gb-pin-dot" style="background:${color};"></div>`,
-        iconSize: [18, 18],
-        iconAnchor: [9, 9],
-      });
       const lat = Number(r?.lat ?? r?.latitude ?? r?.coords?.lat);
       const lng = Number(r?.lng ?? r?.lon ?? r?.longitude ?? r?.coords?.lng);
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-      const marker = L.marker([lat, lng], { icon });
+      const key = `${lat.toFixed(5)},${lng.toFixed(5)}`;
+      const bucket = groups.get(key) || [];
+      bucket.push(r);
+      groups.set(key, bucket);
+      validReports.push({ r, lat, lng, key, indexInGroup: bucket.length - 1 });
+    });
+
+    const offsetLatLng = (lat, lng, idx, total) => {
+      if (total <= 1) return [lat, lng];
+      const radiusMeters = 12 + Math.floor(idx / 8) * 8;
+      const angle = (2 * Math.PI * idx) / Math.min(total, 8);
+      const dLat = (radiusMeters * Math.cos(angle)) / 111320;
+      const dLng = (radiusMeters * Math.sin(angle)) / (111320 * Math.cos((lat * Math.PI) / 180));
+      return [lat + dLat, lng + dLng];
+    };
+
+    validReports.forEach(({ r, lat, lng, key, indexInGroup }) => {
+      const total = groups.get(key).length;
+      const [drawLat, drawLng] = offsetLatLng(lat, lng, indexInGroup, total);
+      const color = statusColor(r.status);
+      const icon = L.divIcon({
+        className: "gb-pin-icon",
+        html: `<span style="background:${color}"></span>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+      });
+      const marker = L.marker([drawLat, drawLng], { icon });
       const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
-      const photo = String(r.imageUrl || "");
+      const photo = String(r.imageUrl || r.image_data_url || "");
       const safePhoto = /^(data:image\/(jpeg|jpg|png|webp|gif);base64,|https:\/\/)/i.test(photo);
       const popupHtml = `
-        <div style="width:240px;max-width:70vw;">
-          ${safePhoto ? `<img src="${esc(photo)}" alt="投稿写真" style="display:block;width:100%;height:auto;max-height:180px;object-fit:cover;border-radius:8px;margin-bottom:8px;">` : ""}
+        <div class="gb-popup">
+          ${safePhoto ? `<img src="${esc(photo)}" alt="${esc(r.id)}" style="max-width:240px;display:block;margin-bottom:6px;" />` : ""}
           <strong>${esc(r.id)}</strong>
           <div>${esc(r.title)}</div>
           <div>状態: ${esc(r.status || "未対応")}</div>
+          ${total > 1 ? `<small>同地点 ${indexInGroup + 1}/${total} 件（表示上オフセット）</small>` : ""}
         </div>`;
       marker.bindPopup(popupHtml, { maxWidth: 280, autoPan: true });
       marker.addTo(pinLayer);

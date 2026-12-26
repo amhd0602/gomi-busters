@@ -2721,10 +2721,25 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     });
   }
 
+  function isMapContainerVisible(el) {
+    if (!el) return false;
+    const style = window.getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    let cur = el.parentElement;
+    while (cur && cur !== document.body) {
+      const cs = window.getComputedStyle(cur);
+      if (cs.display === "none" || cs.visibility === "hidden") return false;
+      cur = cur.parentElement;
+    }
+    return true;
+  }
+
   function ensureViewerMap() {
     if (!window.L) return null;
     const el = document.getElementById("viewer-map");
-    if (!el || el.offsetParent === null) return window.__gbMap || null;
+    if (!el || !isMapContainerVisible(el)) return window.__gbMap || null;
     if (window.__gbMap && window.__gbMap._container === el) return window.__gbMap;
     if (el._leaflet_id && typeof findLeafletMap === "function") {
       const found = findLeafletMap();

@@ -2108,6 +2108,7 @@
       const isSettings = mode === "settings";
       document.body.classList.toggle("gb-mode-settings", isSettings);
       panel.classList.toggle("is-active", isSettings);
+      panel.style.display = isSettings ? "" : "none";
 
       navSiblings.forEach((btn) => {
         const active = btn === settingsBtn ? isSettings : false;
@@ -2188,6 +2189,18 @@
           settingsBtn.classList.remove("active");
           settingsBtn.setAttribute("aria-selected", "false");
           setActiveTab("other");
+          const panelViewer = document.getElementById("panel-viewer");
+          const panelPost = document.getElementById("panel-post");
+          if (btn.id === "tab-viewer" && panelViewer) {
+            if (panelPost) {
+              panelPost.classList.remove("is-active");
+              panelPost.hidden = true;
+              panelPost.style.display = "none";
+            }
+            panelViewer.classList.add("is-active");
+            panelViewer.hidden = false;
+            panelViewer.style.display = "";
+          }
           requestAnimationFrame(() => {
             document.querySelectorAll("main, [data-view], [data-page]").forEach((sec) => {
               if (sec === panel || sec.contains(panel)) return;

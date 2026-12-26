@@ -2746,8 +2746,8 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
       const [drawLat, drawLng] = offsetLatLng(lat, lng, indexInGroup, total);
       const color = statusColor(r.status);
       const icon = L.divIcon({
-        className: "gb-pin-icon",
-        html: `<span style="background:${color}"></span>`,
+        className: "",
+        html: `<div class="gb-pin-dot" style="background:${color};"></div>`,
         iconSize: [18, 18],
         iconAnchor: [9, 9],
       });

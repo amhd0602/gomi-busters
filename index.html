@@ -1285,8 +1285,10 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
       ctx.strokeStyle = "#0284c7";
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#d92626";
-      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#16a34a";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#16201c";
       ctx.font = "600 12px -apple-system, sans-serif";
       ctx.fillText(`オフライン地図表示: ${coords.lat}, ${coords.lng} (±${coords.accuracy_m ?? "-"}m)`, 14, 24);
@@ -1314,7 +1316,14 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           const tiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 19, attribution: "&copy; OpenStreetMap"
           });
-          tiles.on("tileerror", () => drawFallbackCanvas(c));
+          let tileErrors = 0;
+          tiles.on("tileload", () => { tileErrors = 0; });
+          tiles.on("tileerror", () => {
+            tileErrors += 1;
+            if (tileErrors >= 6 && leafletMap && !leafletMap._loaded) {
+              drawFallbackCanvas(c);
+            }
+          });
           tiles.addTo(leafletMap);
         } else if (forceRecenter) {
           leafletMap.setView([c.lat, c.lng], 16);
@@ -1324,7 +1333,17 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
         accuracyLayer = L.circle([c.lat, c.lng], {
           radius: Math.max(10, c.accuracy_m || 35), color: "#0284c7", fillColor: "#56b4e9", fillOpacity: 0.16
         }).addTo(leafletMap);
-        markerLayer = L.marker([c.lat, c.lng]).addTo(leafletMap).bindPopup(popupHtml).openPopup();
+        const pinMarker = L.marker([c.lat, c.lng]).bindPopup(popupHtml);
+        const dotMarker = L.circleMarker([c.lat, c.lng], {
+          radius: 9,
+          color: "#ffffff",
+          weight: 3,
+          fillColor: "#16a34a",
+          fillOpacity: 0.95,
+        }).bindPopup("現在地");
+        markerLayer = L.layerGroup([accuracyLayer, dotMarker, pinMarker]).addTo(leafletMap);
+        accuracyLayer = null;
+        pinMarker.openPopup();
         setTimeout(() => leafletMap && leafletMap.invalidateSize(), 60);
       } catch (_) {
         drawFallbackCanvas(c);

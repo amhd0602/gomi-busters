@@ -2793,6 +2793,8 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
         if (m._container) {
           m._container.classList.remove("map-mock");
           m._container.style.backgroundImage = "none";
+          const lbl = m._container.querySelector(".map-label");
+          if (lbl) lbl.style.display = "none";
         }
         if (!userMarker || !userMarker._map || userMarker._map !== m) {
           renderUserMarker(m, lastCoords, true);

@@ -2652,12 +2652,30 @@
     });
   }
 
+  function ensureViewerMap() {
+    if (!window.L) return null;
+    const el = document.getElementById("viewer-map");
+    if (!el || el.offsetParent === null) return window.__gbMap || null;
+    if (window.__gbMap && window.__gbMap._container === el) return window.__gbMap;
+    if (el._leaflet_id && typeof findLeafletMap === "function") {
+      const found = findLeafletMap();
+      if (found) { window.__gbMap = found; return found; }
+    }
+    const map = L.map(el, { zoomControl: false }).setView([43.08929, 141.37167], 15);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    window.__gbMap = map;
+    setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 120);
+    return map;
+  }
+
   function syncMapPins() {
-    let m = window.__gbMap || null;
+    let m = ensureViewerMap();
     if (!m && typeof findLeafletMap === "function") {
       try { m = findLeafletMap(); } catch (_) { m = null; }
     }
-    if (!m && typeof leafletMap !== "undefined") m = leafletMap;
     if (m) window.__gbMap = m;
     if (typeof renderPins === "function" && m) renderPins(m);
   }

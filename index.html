@@ -1612,6 +1612,9 @@
           }
         },
         addFromPayload,
+        getReports() {
+          return reports;
+        },
         async syncFromServer() {
           const url = window.GB_REPORTS_URL || window.GB_SAVE_URL || "";
           if (!url) return false;
@@ -1627,6 +1630,8 @@
             }
             save();
             render();
+            window.__gbReports = reports;
+            window.dispatchEvent(new CustomEvent("gb:reports-synced", { detail: { reports } }));
             return true;
           } catch (_) {
             return false;

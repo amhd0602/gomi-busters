@@ -2617,7 +2617,10 @@
         iconSize: [18, 18],
         iconAnchor: [9, 9],
       });
-      const marker = L.marker([r.lat, r.lng], { icon });
+      const lat = Number(r?.lat ?? r?.latitude ?? r?.coords?.lat);
+      const lng = Number(r?.lng ?? r?.lon ?? r?.longitude ?? r?.coords?.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      const marker = L.marker([lat, lng], { icon });
       marker.bindPopup(`<strong>${r.id}</strong><br>${r.title}<br>状態: ${r.status || "未対応"}`);
       marker.addTo(pinLayer);
     });

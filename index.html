@@ -2787,29 +2787,38 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     }
   }
 
+  function renderUserMarker(map, coords, isFallback = false) {
+    if (!map || !window.L || !Array.isArray(coords)) return;
+    try {
+      if (userMarker && userMarker._map) {
+        userMarker._map.removeLayer(userMarker);
+      }
+    } catch (_) {}
+    userMarker = L.circleMarker(coords, {
+      radius: 9,
+      color: "#ffffff",
+      weight: 3,
+      fillColor: "#16a34a",
+      fillOpacity: 0.95,
+    }).addTo(map).bindPopup(isFallback ? "現在地（候補）" : "現在地");
+  }
+
   function focusCurrentLocation(map, forceZoom = false) {
     if (!map) return;
     if (!navigator.geolocation) {
       map.setView(lastCoords, forceZoom ? 16 : map.getZoom() || 16);
+      renderUserMarker(map, lastCoords, true);
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         lastCoords = [pos.coords.latitude, pos.coords.longitude];
         map.setView(lastCoords, forceZoom ? 16 : Math.max(map.getZoom() || 16, 15));
-        if (window.L) {
-          if (userMarker) map.removeLayer(userMarker);
-          userMarker = L.circleMarker(lastCoords, {
-            radius: 8,
-            color: "#ffffff",
-            weight: 2.5,
-            fillColor: "#0284c7",
-            fillOpacity: 1,
-          }).addTo(map).bindPopup("現在地");
-        }
+        renderUserMarker(map, lastCoords, false);
       },
       () => {
-    try { map.setView(lastCoords, forceZoom ? 16 : map.getZoom() || 16); } catch (_) {}
+        try { map.setView(lastCoords, forceZoom ? 16 : map.getZoom() || 16); } catch (_) {}
+        renderUserMarker(map, lastCoords, true);
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
     );

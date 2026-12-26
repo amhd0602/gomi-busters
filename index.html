@@ -4394,7 +4394,14 @@ body.gb-mode-settings #tab-viewer {
     const cached = getStoredUser();
     if (cached) applyAuthUI(cached);
     try {
-      const res = await fetch(apiUrl("/api/auth/me"), { credentials: "include" });
+      const endpoint = apiUrl("/api/auth/me");
+      if (!endpoint || (endpoint.startsWith("/") && location.hostname.endsWith("github.io"))) {
+        return cached || null;
+      }
+      const res = await fetch(endpoint, { credentials: "include" });
+      if (res.status === 401 || res.status === 404) {
+        return cached || null;
+      }
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
         if (data.user) {

@@ -2661,7 +2661,13 @@
     if (m) window.__gbMap = m;
     if (typeof renderPins === "function" && m) renderPins(m);
   }
-  window.addEventListener("gb:reports-synced", syncMapPins);
+  if (typeof findLeafletMap === "function") window.findLeafletMap = window.findLeafletMap || findLeafletMap;
+  if (typeof renderPins === "function") window.__gbRenderPins = renderPins;
+  window.addEventListener("gb:reports-synced", () => {
+    syncMapPins();
+    setTimeout(syncMapPins, 300);
+  });
+  window.addEventListener("hashchange", () => setTimeout(syncMapPins, 120));
   document.addEventListener("DOMContentLoaded", () => setTimeout(syncMapPins, 120));
 
   function ensureRecenterButton(map) {

@@ -2786,7 +2786,6 @@ body.gb-mode-confirm #viewer-map {
     try { map = findLeafletMap(); } catch (_) { map = null; }
     if (map) {
       try { ensureRecenterButton(map); } catch (_) {}
-      try { renderPins(map); } catch (_) {}
       try { focusCurrentLocation(map, false); } catch (_) {}
       setTimeout(() => {
         try { map.invalidateSize(); } catch (_) {}

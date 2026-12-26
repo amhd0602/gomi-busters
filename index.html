@@ -2029,6 +2029,22 @@
       settingsBtn.className = confirmBtn.className;
       settingsBtn.textContent = "設定";
       confirmBtn.insertAdjacentElement("afterend", settingsBtn);
+    if (!confirmBtn.dataset.gbViewerBound) {
+      confirmBtn.dataset.gbViewerBound = "1";
+      confirmBtn.addEventListener("click", () => {
+        const settingsPanel = document.getElementById("gb-settings-panel");
+        if (settingsPanel) settingsPanel.style.display = "none";
+        if (typeof activateTab === "function") {
+          activateTab("viewer", { updateHash: true });
+        }
+        if (window.ViewerApp && typeof window.ViewerApp.syncFromServer === "function") {
+          window.ViewerApp.syncFromServer();
+        }
+        document.querySelectorAll('[aria-expanded="true"]').forEach((el) => {
+          el.setAttribute("aria-expanded", "false");
+        });
+      });
+    }
     }
 
     let panel = document.getElementById("gb-settings-panel");

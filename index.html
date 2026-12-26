@@ -754,6 +754,27 @@
 }
 </style>
 
+
+<style id="gb-confirm-layout-fix">
+body.gb-mode-confirm .gb-viewer .layout {
+  grid-template-columns: minmax(0, 1fr) !important;
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+body.gb-mode-confirm .gb-viewer .layout > section.card {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+body.gb-mode-confirm .gb-viewer .layout > aside#detail {
+  display: none !important;
+}
+</style>
+
 </head>
 <body>
   <header>

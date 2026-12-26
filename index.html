@@ -2653,7 +2653,12 @@
   }
 
   function syncMapPins() {
-    const m = window.__gbMap || (typeof leafletMap !== "undefined" ? leafletMap : null);
+    let m = window.__gbMap || null;
+    if (!m && typeof findLeafletMap === "function") {
+      try { m = findLeafletMap(); } catch (_) { m = null; }
+    }
+    if (!m && typeof leafletMap !== "undefined") m = leafletMap;
+    if (m) window.__gbMap = m;
     if (typeof renderPins === "function" && m) renderPins(m);
   }
   window.addEventListener("gb:reports-synced", syncMapPins);

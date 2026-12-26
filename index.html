@@ -2600,16 +2600,16 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
   function findLeafletMap() {
     // gb-safe-map-guard
     try {
-          if (mapInstance && mapInstance._container) return mapInstance;
+          const viewerEl = document.getElementById("viewer-map");
+          if (mapInstance && mapInstance._container === viewerEl) return mapInstance;
           if (!window.L) return null;
-          for (const k of Object.keys(window)) {
-            try {
-              const v = window[k];
-              if (v && typeof v === "object" && typeof v.setView === "function" && typeof v.addLayer === "function") {
-                mapInstance = v;
-                return mapInstance;
-              }
-            } catch (_) { /* クロスオリジンのwindowなどは読み飛ばす */ }
+          if (viewerEl && viewerEl._leaflet_map) {
+            mapInstance = viewerEl._leaflet_map;
+            return mapInstance;
+          }
+          if (window.__gbMap && window.__gbMap._container === viewerEl) {
+            mapInstance = window.__gbMap;
+            return mapInstance;
           }
           const container = document.querySelector("#viewer-map, .viewer-map, .leaflet-container");
           if (container && container._leaflet_map) {
@@ -2790,7 +2790,11 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     if (typeof renderPins === "function" && m) renderPins(m);
     if (m) {
       try {
-        if (!userMarker || !userMarker._map) {
+        if (m._container) {
+          m._container.classList.remove("map-mock");
+          m._container.style.backgroundImage = "none";
+        }
+        if (!userMarker || !userMarker._map || userMarker._map !== m) {
           renderUserMarker(m, lastCoords, true);
         }
       } catch (_) {}

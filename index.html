@@ -3266,7 +3266,7 @@
     panel.querySelectorAll("button, a").forEach((el) => {
       const t = (el.textContent || "").replace(/\s+/g, " ").trim();
       if (t === "確認（地図）") {
-        el.textContent = "地図";
+        el.textContent = "確認";
       }
     });
   }
@@ -3413,7 +3413,7 @@
 <script id="gb-map-home-and-order-js">
 (() => {
   const ORDER = [
-    { key: "confirm", label: "地図" },
+    { key: "confirm", label: "確認" },
     { key: "settings", label: "設定" },
   ];
 

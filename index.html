@@ -2764,13 +2764,20 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
       const found = findLeafletMap();
       if (found) { window.__gbMap = found; return found; }
     }
+    el.classList.remove("map-mock");
     const map = L.map(el, { zoomControl: false }).setView([43.08929, 141.37167], 15);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const tiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(map);
+    });
+    tiles.on("tileerror", () => {
+      setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 250);
+    });
+    tiles.addTo(map);
     window.__gbMap = map;
-    setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 120);
+    [120, 450, 1000].forEach((ms) => {
+      setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, ms);
+    });
     return map;
   }
 
@@ -2781,6 +2788,13 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     }
     if (m) window.__gbMap = m;
     if (typeof renderPins === "function" && m) renderPins(m);
+    if (m) {
+      try {
+        if (!userMarker || !userMarker._map) {
+          renderUserMarker(m, lastCoords, true);
+        }
+      } catch (_) {}
+    }
   }
   if (typeof findLeafletMap === "function") window.findLeafletMap = window.findLeafletMap || findLeafletMap;
   if (typeof renderPins === "function") window.__gbRenderPins = renderPins;

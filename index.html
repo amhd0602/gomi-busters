@@ -1120,6 +1120,8 @@
       const msgEl = document.getElementById("cam-msg");
       if (msgEl) msgEl.textContent = "撮影完了（縮小済）: " + capturedAt;
       window.GB_ANALYZE_URL = window.GB_ANALYZE_URL || "https://gomi-busters-api.amhd0602-ploop.workers.dev/analyze";
+      window.GB_SAVE_URL = window.GB_SAVE_URL || "https://gomi-busters-api.amhd0602-ploop.workers.dev/reports";
+      window.GB_REPORTS_URL = window.GB_REPORTS_URL || "https://gomi-busters-api.amhd0602-ploop.workers.dev/reports";
       if (window.GB_ANALYZE_URL) {
         try {
           const fd = new FormData();
@@ -1358,6 +1360,7 @@
       const isOtherEmpty = payload.trash_category === "other" && !payload.trash_category_other;
       if (!hasPhoto || isOtherEmpty) return;
       const pending = window.__gbPendingCapture || null;
+      let savedRecord = payload;
       if (window.GB_SAVE_URL) {
         const fd = new FormData();
         fd.append("payload", JSON.stringify({ ...payload, ai_analysis: pending?.analysis ?? null }));
@@ -1372,9 +1375,14 @@
           }
           return;
         }
+        try {
+          const data = await res.json();
+          const rec = data?.report || data?.item || null;
+          if (rec && typeof rec === "object") savedRecord = { ...payload, ...rec };
+        } catch (_) {}
       }
       submissionStatus = "submitted";
-      ViewerApp.addFromPayload(payload);
+      ViewerApp.addFromPayload(savedRecord);
       renderStep4();
       activateTab("viewer", { updateHash: true });
     }
@@ -1571,7 +1579,19 @@
         render,
         setStatus(id, status) {
           const target = reports.find((r) => r.id === id);
-          if (target) { target.status = status; save(); render(); }
+          if (target) {
+            target.status = status;
+            save();
+            render();
+            const base = window.GB_REPORTS_URL || window.GB_SAVE_URL || "";
+            if (base) {
+              fetch(`${base.replace(/\/$/, "")}/${encodeURIComponent(target.id)}/status`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status }),
+              }).catch(() => {});
+            }
+          }
         },
         openImport() { document.getElementById("import-modal").style.display = "flex"; },
         closeImport() { document.getElementById("import-modal").style.display = "none"; },
@@ -1591,13 +1611,36 @@
             alert("JSON の形式を確認してください。");
           }
         },
-        addFromPayload
+        addFromPayload,
+        async syncFromServer() {
+          const url = window.GB_REPORTS_URL || window.GB_SAVE_URL || "";
+          if (!url) return false;
+          try {
+            const res = await fetch(url, { cache: "no-store" });
+            if (!res.ok) return false;
+            const data = await res.json();
+            const list = Array.isArray(data) ? data : (Array.isArray(data?.reports) ? data.reports : null);
+            if (!list) return false;
+            reports = list;
+            if (!reports.some((r) => r.id === selectedId)) {
+              selectedId = reports[0]?.id || "";
+            }
+            save();
+            render();
+            return true;
+          } catch (_) {
+            return false;
+          }
+        }
       };
     })();
 
     document.addEventListener("DOMContentLoaded", () => {
       toggleOtherCategory();
       ViewerApp.render();
+      if (window.ViewerApp && typeof window.ViewerApp.syncFromServer === "function") {
+        window.ViewerApp.syncFromServer();
+      }
       activateTab(readTabFromHash(), { updateHash: false });
     });
 

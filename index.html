@@ -2808,6 +2808,25 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
   });
   window.addEventListener("hashchange", () => setTimeout(syncMapPins, 120));
   document.addEventListener("DOMContentLoaded", () => setTimeout(syncMapPins, 120));
+  // 起動直後にレイアウトが確定していない端末向けの再試行（地図ができたら打ち切る）
+  (function retryInitViewerMap() {
+    [400, 900, 1600, 2600, 4000].forEach((ms) => {
+      setTimeout(() => {
+        try {
+          if (window.__gbMap && window.__gbMap._container && document.body.contains(window.__gbMap._container)) return;
+          syncMapPins();
+        } catch (_) {}
+      }, ms);
+    });
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        try {
+          if (window.__gbMap && window.__gbMap._container && document.body.contains(window.__gbMap._container)) return;
+          syncMapPins();
+        } catch (_) {}
+      }, 100);
+    }, { once: true });
+  })();
 
   function ensureRecenterButton(map) {
     let btn = document.getElementById("gb-recenter-btn");

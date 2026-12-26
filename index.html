@@ -2546,6 +2546,27 @@
 
   function collectReports() {
     const out = [];
+    const pushNormalized = (arr) => {
+      if (!Array.isArray(arr)) return;
+      arr.forEach((r) => {
+        const lat = Number(r?.lat ?? r?.latitude ?? r?.coords?.lat);
+        const lng = Number(r?.lng ?? r?.lon ?? r?.longitude ?? r?.coords?.lng);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          out.push({
+            id: r.id || r.code || "報告",
+            title: r.title || r.place || r.category || r.type || "ごみ報告",
+            status: String(r.status || r.state || ""),
+            lat,
+            lng,
+          });
+        }
+      });
+    };
+    const viewerList = typeof window.ViewerApp?.getReports === "function" ? window.ViewerApp.getReports() : null;
+    if (Array.isArray(viewerList) && viewerList.length) {
+      pushNormalized(viewerList);
+      if (out.length) return out;
+    }
     // 1) グローバル配列の探索
     for (const k of ["reports", "REPORTS", "gomiReports", "reportList", "items"]) {
       const arr = window[k];

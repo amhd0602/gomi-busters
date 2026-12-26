@@ -2652,6 +2652,13 @@
     });
   }
 
+  function syncMapPins() {
+    const m = window.__gbMap || (typeof leafletMap !== "undefined" ? leafletMap : null);
+    if (typeof renderPins === "function" && m) renderPins(m);
+  }
+  window.addEventListener("gb:reports-synced", syncMapPins);
+  document.addEventListener("DOMContentLoaded", () => setTimeout(syncMapPins, 120));
+
   function ensureRecenterButton(map) {
     let btn = document.getElementById("gb-recenter-btn");
     if (!btn) {

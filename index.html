@@ -3100,6 +3100,9 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
   .gb-zoom-floating button + button {
     border-top: 1px solid rgba(15, 23, 42, 0.14);
@@ -3268,17 +3271,31 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
       }
     };
 
+    const bindZoomBtn = (btn, delta) => {
+      let lastTs = 0;
+      const handler = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const now = Date.now();
+        if (now - lastTs < 250) return;
+        lastTs = now;
+        applyZoom(delta);
+      };
+      btn.addEventListener("pointerup", handler, { passive: false });
+      btn.addEventListener("click", handler);
+    };
+
     const plus = document.createElement("button");
     plus.type = "button";
     plus.setAttribute("aria-label", "拡大");
     plus.textContent = "+";
-    plus.addEventListener("click", () => applyZoom(1));
+    bindZoomBtn(plus, 1);
 
     const minus = document.createElement("button");
     minus.type = "button";
     minus.setAttribute("aria-label", "縮小");
     minus.textContent = "−";
-    minus.addEventListener("click", () => applyZoom(-1));
+    bindZoomBtn(minus, -1);
 
     wrap.append(plus, minus);
     document.body.appendChild(wrap);

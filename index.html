@@ -2757,11 +2757,18 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
       }[c]));
       const photo = String(r.imageUrl || r.image_data_url || "");
       const safePhoto = /^(data:image\/(jpeg|jpg|png|webp|gif);base64,|https:\/\/)/i.test(photo);
+      const latVal = Number(r.lat ?? r.latitude);
+      const lngVal = Number(r.lng ?? r.longitude);
+      const coordText =
+        Number.isFinite(latVal) && Number.isFinite(lngVal)
+          ? `${latVal.toFixed(6)}, ${lngVal.toFixed(6)}`
+          : "不明";
       const popupHtml = `
         <div class="gb-popup">
           ${safePhoto ? `<img src="${esc(photo)}" alt="${esc(r.id)}" style="max-width:240px;display:block;margin-bottom:6px;" />` : ""}
           <strong>${esc(r.id)}</strong>
           <div>${esc(r.title)}</div>
+          <div>投稿地点（座標: ${esc(coordText)}）</div>
           <div>状態: ${esc(r.status || "未対応")}</div>
           ${total > 1 ? `<small>同地点 ${indexInGroup + 1}/${total} 件（表示上オフセット）</small>` : ""}
         </div>`;

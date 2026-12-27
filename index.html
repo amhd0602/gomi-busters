@@ -2796,6 +2796,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     }
     el.classList.remove("map-mock");
     const map = L.map(el, { zoomControl: false }).setView([43.08929, 141.37167], 15);
+    window.__gbMap = map;
     const tiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: "&copy; OpenStreetMap contributors"
@@ -3260,9 +3261,20 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     wrap.className = "gb-zoom-floating";
 
     const applyZoom = (delta) => {
+      const gbMap = window.__gbMap;
+      if (gbMap && typeof gbMap.getZoom === "function" && typeof gbMap.setZoom === "function") {
+        const cur = gbMap.getZoom();
+        const next = Math.min(19, Math.max(3, cur + delta));
+        zoom = next;
+        try { gbMap.setZoom(next); } catch (_) {}
+        return;
+      }
       zoom = Math.min(18, Math.max(12, zoom + delta));
       const iframe = document.querySelector("#gb-sample-map-layer iframe");
-      if (iframe) iframe.src = osmUrl();
+      if (iframe) {
+        iframe.src = osmUrl();
+        return;
+      }
       for (const k of Object.keys(window)) {
         const v = window[k];
         if (v && typeof v === "object" && typeof v.setZoom === "function" && typeof v.getZoom === "function") {

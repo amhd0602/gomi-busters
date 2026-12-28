@@ -2568,7 +2568,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                         ? `<img src="${escAttr(beforeUrl)}" alt="清掃前" style="width:100%;border-radius:8px;display:block;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                         : `<div style="height:140px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;background:#f8fafc;border-radius:8px;">未登録</div>`}
                       <label style="display:block;margin-top:8px;font-size:12px;cursor:pointer;">
-                        <span>清掃前を投稿</span>
+                        <div style="display:flex;justify-content:flex-end;margin-top:6px;"><button type="button" class="ghost" style="font-size:12px;padding:6px 12px;cursor:pointer;">送信</button></div>
                         <input type="file" accept="image/*" data-gb-cleanup-input="before" style="display:none;" />
                       </label>
                     </td>
@@ -2578,7 +2578,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                         ? `<img src="${escAttr(afterUrl)}" alt="清掃後" style="width:100%;border-radius:8px;display:block;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                         : `<div style="height:140px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;background:#f8fafc;border-radius:8px;">未登録</div>`}
                       <label style="display:block;margin-top:8px;font-size:12px;cursor:pointer;">
-                        <span>清掃後を投稿</span>
+                        <div style="display:flex;justify-content:flex-end;margin-top:6px;"><button type="button" class="ghost" style="font-size:12px;padding:6px 12px;cursor:pointer;">送信</button></div>
                         <input type="file" accept="image/*" data-gb-cleanup-input="after" style="display:none;" />
                       </label>
                     </td>

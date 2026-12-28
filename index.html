@@ -1664,7 +1664,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
   </label>
 </div>
                 ${(r.before_photo || r.cleanup_photos?.before)
-                  ? `<img src="${r.before_photo || r.cleanup_photos?.before}" alt="清掃前" style="width:100%;height:110px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;" />`
+                  ? `<img src="${r.before_photo || r.cleanup_photos?.before}" alt="清掃前" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                   : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
                 <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
                   清掃前を投稿
@@ -1674,7 +1674,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
               <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
                 <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃後</div>
                 ${(r.after_photo || r.cleanup_photos?.after)
-                  ? `<img src="${r.after_photo || r.cleanup_photos?.after}" alt="清掃後" style="width:100%;height:110px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;" />`
+                  ? `<img src="${r.after_photo || r.cleanup_photos?.after}" alt="清掃後" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                   : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
                 <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
                   清掃後を投稿
@@ -2194,7 +2194,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
   </label>
 </div>
                       ${beforeSrc
-                        ? `<img src="${esc(beforeSrc)}" alt="清掃前" style="width:100%;height:110px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;" />`
+                        ? `<img src="${esc(beforeSrc)}" alt="清掃前" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                         : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
                       <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
                         清掃前を投稿
@@ -2204,7 +2204,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                     <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
                       <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃後</div>
                       ${afterSrc
-                        ? `<img src="${esc(afterSrc)}" alt="清掃後" style="width:100%;height:110px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;" />`
+                        ? `<img src="${esc(afterSrc)}" alt="清掃後" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                         : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
                       <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
                         清掃後を投稿
@@ -2565,7 +2565,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                     <td style="vertical-align:top;border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#fff;">
                       <div style="font-size:12px;font-weight:700;margin-bottom:8px;">清掃前</div>
                       ${beforeUrl
-                        ? `<img src="${escAttr(beforeUrl)}" alt="清掃前" style="width:100%;height:140px;object-fit:cover;border-radius:8px;display:block;" />`
+                        ? `<img src="${escAttr(beforeUrl)}" alt="清掃前" style="width:100%;border-radius:8px;display:block;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                         : `<div style="height:140px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;background:#f8fafc;border-radius:8px;">未登録</div>`}
                       <label style="display:block;margin-top:8px;font-size:12px;cursor:pointer;">
                         <span>清掃前を投稿</span>
@@ -2575,7 +2575,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                     <td style="vertical-align:top;border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#fff;">
                       <div style="font-size:12px;font-weight:700;margin-bottom:8px;">清掃後</div>
                       ${afterUrl
-                        ? `<img src="${escAttr(afterUrl)}" alt="清掃後" style="width:100%;height:140px;object-fit:cover;border-radius:8px;display:block;" />`
+                        ? `<img src="${escAttr(afterUrl)}" alt="清掃後" style="width:100%;border-radius:8px;display:block;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                         : `<div style="height:140px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;background:#f8fafc;border-radius:8px;">未登録</div>`}
                       <label style="display:block;margin-top:8px;font-size:12px;cursor:pointer;">
                         <span>清掃後を投稿</span>
@@ -5557,8 +5557,62 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
     const btn = e.target && e.target.closest && e.target.closest(".gb-before-shoot-btn");
     if (!btn) return;
     const card = btn.closest('div[style*="border:1px solid #cbd5e1"]');
+    const reportId = card?.querySelector('input[type="file"][data-cleanup-kind="before"]')?.dataset.reportId || "";
+
+    // マップ側カメラの capture input / トリガを優先して同じ撮影フローへ流す
+    const mapCaptureInput = document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])');
+    if (mapCaptureInput) {
+      mapCaptureInput.dataset.gbBeforeReportId = reportId;
+      mapCaptureInput.click();
+      return;
+    }
+
     const trigger = findMapCameraTrigger(card);
-    if (trigger) trigger.click();
+    if (trigger) {
+      if (reportId && trigger.dataset) trigger.dataset.gbBeforeReportId = reportId;
+      trigger.click();
+    }
+  });
+
+  // マップ側で撮影完了した画像を「清掃前」にも反映できるよう連携（重複発火防止）
+  window.addEventListener("gb:capture-ready", async function(e) {
+    const detail = e && e.detail;
+    const file = detail && (detail.resizedBlob || detail.file);
+    if (!file) return;
+
+    const mapCaptureInput = document.querySelector('input[type="file"][capture][data-gb-before-report-id]');
+    const reportId = mapCaptureInput?.dataset.gbBeforeReportId || "";
+    if (!reportId) return;
+    delete mapCaptureInput.dataset.gbBeforeReportId;
+
+    const targetInput = document.querySelector(
+      'input[type="file"][data-cleanup-kind="before"][data-report-id="' + reportId + '"]'
+    );
+    if (!targetInput) return;
+
+    try {
+      const blob = typeof resizeImageFile === "function"
+        ? await resizeImageFile(file, 1280, 0.82)
+        : file;
+      const dataUrl = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ""));
+        fr.onerror = reject;
+        fr.readAsDataURL(blob);
+      });
+      const card = targetInput.closest('div[style*="border:1px solid #cbd5e1"]');
+      const img = card && card.querySelector('img[alt="清掃前"]');
+      if (img && dataUrl) {
+        img.src = dataUrl;
+        img.style.display = "block";
+      }
+      targetInput.dispatchEvent(new CustomEvent("gb:before-photo-ready", {
+        bubbles: true,
+        detail: { reportId, blob, dataUrl }
+      }));
+    } catch (err) {
+      console.warn("gb:capture-ready before-photo sync failed:", err);
+    }
   });
 
   function init() {
@@ -5585,6 +5639,15 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
   flex-direction: column !important;
   gap: 6px !important;
   margin-top: 8px !important;
+}
+</style>
+<style id="gb-cleanup-img-fit">
+.gb-cleanup-photos img {
+  width: 100% !important;
+  height: auto !important;
+  max-height: 240px !important;
+  object-fit: contain !important;
+  background: #0f172a !important;
 }
 </style>
 </body>

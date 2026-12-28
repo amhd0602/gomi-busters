@@ -1667,7 +1667,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                   ? `<img src="${r.before_photo || r.cleanup_photos?.before}" alt="清掃前" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                   : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
                 <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
-                  清掃前を投稿
+                  送信
                   <input type="file" accept="image/*" capture="environment" data-report-id="${r.id}" data-cleanup-kind="before" style="display:none;" />
                 </label>
               </div>
@@ -1677,7 +1677,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                   ? `<img src="${r.after_photo || r.cleanup_photos?.after}" alt="清掃後" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                   : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
                 <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
-                  清掃後を投稿
+                  送信
                   <input type="file" accept="image/*" capture="environment" data-report-id="${r.id}" data-cleanup-kind="after" style="display:none;" />
                 </label>
               </div>
@@ -2197,7 +2197,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                         ? `<img src="${esc(beforeSrc)}" alt="清掃前" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                         : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
                       <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
-                        清掃前を投稿
+                        送信
                         <input type="file" accept="image/*" capture="environment" data-report-id="${esc(report.id)}" data-cleanup-kind="before" style="display:none;" />
                       </label>
                     </div>
@@ -2207,7 +2207,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                         ? `<img src="${esc(afterSrc)}" alt="清掃後" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />`
                         : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
                       <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
-                        清掃後を投稿
+                        送信
                         <input type="file" accept="image/*" capture="environment" data-report-id="${esc(report.id)}" data-cleanup-kind="after" style="display:none;" />
                       </label>
                     </div>
@@ -5653,5 +5653,89 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
   background: #0f172a !important;
 }
 </style>
+<style id="gb-cleanup-label-to-btn-css">
+.gb-cleanup-send-row {
+  display: flex !important;
+  justify-content: flex-end !important;
+  margin-top: 8px !important;
+}
+</style>
+<script id="gb-cleanup-label-to-btn-js">
+(function() {
+  function upgradeCleanupLabels(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    const labels = scope.querySelectorAll("label");
+    labels.forEach((label) => {
+      if (label.dataset.gbSendUpgraded === "1") return;
+      const input = label.querySelector('input[type="file"]');
+      if (!input) return;
+      const textNodes = [...label.childNodes].filter(
+        (n) => n.nodeType === 3 && /清掃(前|後)を(投稿|送信)|投稿|送信/.test(n.nodeValue || "")
+      );
+      if (!textNodes.length) return;
+
+      // 元の <input> は消さず、label の直前（または親）へ退避してクリック連携
+      label.dataset.gbSendUpgraded = "1";
+      const parent = label.parentElement;
+      if (!parent) return;
+
+      const hiddenInput = input;
+      hiddenInput.style.display = "none";
+      parent.insertBefore(hiddenInput, label);
+
+      const row = document.createElement("div");
+      row.className = "gb-cleanup-send-row";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ghost";
+      btn.textContent = "送信";
+      btn.style.fontSize = "12px";
+      btn.style.padding = "6px 12px";
+      btn.style.cursor = "pointer";
+      if (hiddenInput.dataset.cleanupKind) btn.dataset.cleanupKind = hiddenInput.dataset.cleanupKind;
+      if (hiddenInput.dataset.reportId) btn.dataset.reportId = hiddenInput.dataset.reportId;
+
+      btn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        // 既存の送信/アップロード委譲ハンドラがあれば優先し、なければファイル選択を開く
+        const handled = label.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        if (handled && !hiddenInput.dataset.gbSkipFilePicker) {
+          // 既存リスナが未処理のケース向けフォールバック
+        }
+      });
+
+      // label 自体をボタン表示＋右寄せに差し替え（既存委譲リスナが label を監視していても発火）
+      row.appendChild(label);
+      label.textContent = "";
+      label.classList.add("ghost");
+      label.style.display = "inline-flex";
+      label.style.alignItems = "center";
+      label.style.fontSize = "12px";
+      label.style.padding = "6px 12px";
+      label.style.cursor = "pointer";
+      label.appendChild(document.createTextNode("送信"));
+      label.appendChild(hiddenInput);
+      parent.appendChild(row);
+    });
+  }
+
+  function init() {
+    upgradeCleanupLabels(document);
+    if (!document.body) return;
+    const obs = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (node.nodeType === 1) upgradeCleanupLabels(node);
+        }
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
 </body>
 </html>

@@ -1634,17 +1634,27 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
       }
 
       function addFromPayload(obj) {
-        const id = obj.id || `R-${Math.floor(200 + Math.random() * 799)}`;
+        const src = obj && typeof obj === "object" ? obj : {};
+        const id = src.id || `R-${Math.floor(200 + Math.random() * 799)}`;
+        const rawLat = src.lat ?? src.latitude ?? src.coords?.lat ?? src.coords?.latitude;
+        const rawLng = src.lng ?? src.longitude ?? src.coords?.lng ?? src.coords?.longitude;
+        const hasCoords = Number.isFinite(Number(rawLat)) && Number.isFinite(Number(rawLng));
+        const latNum = hasCoords ? Number(rawLat) : 43.076;
+        const lngNum = hasCoords ? Number(rawLng) : 141.362;
         const entry = {
           id,
-          place: obj.place || ((Number.isFinite(Number(obj.lat ?? obj.latitude)) && Number.isFinite(Number(obj.lng ?? obj.longitude))) ? `投稿地点: （座標: ${Number(obj.lat ?? obj.latitude).toFixed(6)}, ${Number(obj.lng ?? obj.longitude).toFixed(6)}）` : "投稿地点: （座標: 不明）"),
-          capture_source: obj.capture_source || "none",
-          used_fallback_facing: Boolean(obj.used_fallback_facing),
-          captured_at: obj.captured_at || "未記録",
-          trash_category: obj.trash_category || "other",
-          trash_category_other: obj.trash_category_other || null,
-          scale_tier: obj.scale_tier || "-",
-          coords: obj.coords || { lat: 43.076, lng: 141.362, accuracy_m: null },
+          place: src.place || (hasCoords ? `投稿地点: （座標: ${latNum.toFixed(6)}, ${lngNum.toFixed(6)}）` : "投稿地点: （座標: 不明）"),
+          capture_source: src.capture_source || "none",
+          used_fallback_facing: Boolean(src.used_fallback_facing),
+          captured_at: src.captured_at || "未記録",
+          trash_category: src.trash_category || "other",
+          trash_category_other: src.trash_category_other || null,
+          scale_tier: src.scale_tier || "-",
+          coords: {
+            lat: latNum,
+            lng: lngNum,
+            accuracy_m: src.coords?.accuracy_m ?? src.accuracy_m ?? null
+          },
           area_code: obj.area_code || "01103",
           status: "pending",
           mapPos: { x: 50, y: 50 }
@@ -2757,19 +2767,21 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
       }[c]));
       const photo = String(r.imageUrl || r.image_data_url || "");
       const safePhoto = /^(data:image\/(jpeg|jpg|png|webp|gif);base64,|https:\/\/)/i.test(photo);
-      const latVal = Number(r.lat ?? r.latitude);
-      const lngVal = Number(r.lng ?? r.longitude);
+      const latVal = Number(r.lat ?? r.latitude ?? r.coords?.lat ?? r.coords?.latitude);
+      const lngVal = Number(r.lng ?? r.longitude ?? r.coords?.lng ?? r.coords?.longitude);
       const coordText =
         Number.isFinite(latVal) && Number.isFinite(lngVal)
           ? `${latVal.toFixed(6)}, ${lngVal.toFixed(6)}`
           : "不明";
       const popupHtml = `
-        <div class="gb-popup">
-          ${safePhoto ? `<img src="${esc(photo)}" alt="${esc(r.id)}" style="max-width:240px;display:block;margin-bottom:6px;" />` : ""}
-          <strong>${esc(r.id)}</strong>
-          <div>${esc(String(r.title || '').replace(/投稿地点[（(]\d{5}[）)]/g, `投稿地点: （座標: ${coordText}）`))}</div>
-          <div>状態: ${esc(r.status || "未対応")}</div>
-          ${total > 1 ? `<small>同地点 ${indexInGroup + 1}/${total} 件（表示上オフセット）</small>` : ""}
+        <div class="gb-popup" style="line-height:1.45;font-size:12px;">
+          ${safePhoto ? `<img src="${esc(photo)}" alt="${esc(r.id)}" style="width:240px;max-height:150px;object-fit:cover;border-radius:8px;display:block;margin-bottom:8px;" />` : ""}
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+            <strong>${esc(r.id)}</strong>
+            <span style="padding:1px 6px;border-radius:999px;background:#eef2f6;font-size:11px;">${esc(r.status || "未対応")}</span>
+          </div>
+          <div style="color:#334155;">${esc(String(r.title || '').replace(/投稿地点[（(]\d{5}[）)]/g, `投稿地点: （座標: ${coordText}）`) || `投稿地点: （座標: ${coordText}）`)}</div>
+          ${total > 1 ? `<small style="display:block;margin-top:4px;color:#64748b;">同地点 ${indexInGroup + 1}/${total} 件（表示上オフセット）</small>` : ""}
         </div>`;
       marker.bindPopup(popupHtml, { maxWidth: 280, autoPan: true });
       marker.addTo(pinLayer);

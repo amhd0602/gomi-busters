@@ -2124,7 +2124,12 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                   <strong>${esc(report.id || "")}</strong>
                   <span class="badge" data-status="${esc(report.status || "open")}">${esc(report.status || "open")}</span>
                 </div>
-                <div style="margin-top:6px;color:#475569;">${esc(report.place || report.title || (lat && lng ? `座標: ${lat}, ${lng}` : "詳細情報"))}</div>
+                
+                <div style="margin-top:6px;color:#475569;">${esc(lat && lng ? `投稿地点（${lat}, ${lng}）` : (report.place || report.title || "投稿地点（緯度, 経度）"))}</div>
+                <div class="gb-posted-at-row" style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:#334155;">
+                  <span><strong>投稿日時:</strong> <span class="gb-posted-at-text">${esc(report.posted_at || report.created_at || report.datetime || report.date || "未設定")}</span></span>
+                  <input type="datetime-local" class="gb-posted-at-input" data-report-id="${esc(report.id || "")}" style="font-size:12px;padding:2px 6px;border:1px solid #cbd5e1;border-radius:6px;" />
+                </div>
                 ${mainPhoto ? `<img src="${esc(mainPhoto)}" alt="報告写真" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin-top:10px;display:block;" />` : ""}
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
                   <button type="button" class="ghost" data-status="open">未対応</button>
@@ -2160,6 +2165,74 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           } else {
             bodyEl.innerHTML = `<div style="font-size:13px;color:#64748b;">報告データを取得できませんでした。</div>`;
           }
+
+          const latVal = Number(report?.lat ?? report?.coords?.[0]);
+          const lngVal = Number(report?.lng ?? report?.coords?.[1]);
+          const hasCoords = Number.isFinite(latVal) && Number.isFinite(lngVal);
+          const coordLabel = hasCoords ? `投稿地点（${latVal.toFixed(6)}, ${lngVal.toFixed(6)}）` : "投稿地点（緯度, 経度）";
+
+          bodyEl.querySelectorAll("*").forEach((el) => {
+            if (el.children.length === 0 && typeof el.textContent === "string") {
+              if (/投稿地点[（(]\s*\d{5}\s*[）)]/.test(el.textContent)) {
+                el.textContent = el.textContent.replace(/投稿地点[（(]\s*\d{5}\s*[）)]/g, coordLabel);
+              }
+            }
+          });
+
+          const rawDt = report?.posted_at || report?.created_at || report?.datetime || report?.date || "";
+          const toLocalInput = (v) => {
+            if (!v) return "";
+            const d = new Date(v);
+            if (Number.isNaN(d.getTime())) return String(v).slice(0, 16);
+            const pad = (n) => String(n).padStart(2, "0");
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+          };
+          const formatDisp = (v) => {
+            if (!v) return "未設定";
+            const d = new Date(v);
+            return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString("ja-JP");
+          };
+
+          let dtRow = bodyEl.querySelector(".gb-posted-at-row");
+          if (!dtRow) {
+            dtRow = document.createElement("div");
+            dtRow.className = "gb-posted-at-row";
+            dtRow.style.cssText = "margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:#334155;";
+            dtRow.innerHTML = `<span><strong>投稿日時:</strong> <span class="gb-posted-at-text"></span></span><input type="datetime-local" class="gb-posted-at-input" style="font-size:12px;padding:2px 6px;border:1px solid #cbd5e1;border-radius:6px;" />`;
+            bodyEl.prepend(dtRow);
+          }
+          const dtText = dtRow.querySelector(".gb-posted-at-text");
+          const dtInput = dtRow.querySelector(".gb-posted-at-input");
+          if (dtText) dtText.textContent = formatDisp(rawDt);
+          if (dtInput) {
+            dtInput.value = toLocalInput(rawDt);
+            dtInput.onchange = () => {
+              const isoVal = dtInput.value ? new Date(dtInput.value).toISOString() : "";
+              if (report) {
+                report.posted_at = isoVal;
+                report.created_at = isoVal;
+              }
+              if (dtText) dtText.textContent = formatDisp(isoVal);
+              try {
+                const keys = Object.keys(localStorage).filter((k) => /gomi|gb|report/i.test(k));
+                for (const k of keys) {
+                  const parsed = JSON.parse(localStorage.getItem(k) || "null");
+                  if (Array.isArray(parsed)) {
+                    const hit = parsed.find((item) => item && report && item.id === report.id);
+                    if (hit) {
+                      hit.posted_at = isoVal;
+                      hit.created_at = isoVal;
+                      localStorage.setItem(k, JSON.stringify(parsed));
+                    }
+                  }
+                }
+              } catch (_) {}
+              if (window.ViewerApp && typeof window.ViewerApp.render === "function") {
+                window.ViewerApp.render();
+              }
+            };
+          }
+
           bodyEl.querySelectorAll("button[data-status]").forEach((btn) => {
             btn.addEventListener("click", () => {
               const orig = detailEl.querySelector(`button[data-status="${btn.dataset.status}"]`);

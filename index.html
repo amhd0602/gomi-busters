@@ -2341,7 +2341,8 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                  pickField(report, ["status", "state", "cleanup_status", "resolve_status"]))
               : "") ||
             ((typeof mergedReport !== "undefined" && mergedReport?.resolved === true) || (typeof report !== "undefined" && report?.resolved === true) ? "resolved" : "");
-          const statusDisp = rawStatus || "未設定";
+          const STATUS_LABEL_MAP = { pending: "確認中", open: "未対応", review: "確認中", in_progress: "対応中", resolved: "対応済み", closed: "完了" };
+          const statusDisp = rawStatus ? (STATUS_LABEL_MAP[String(rawStatus).toLowerCase()] || rawStatus) : "未設定";
           metaStack.innerHTML = `
             <div class="gb-author-row"><strong>投稿者:</strong> <span class="gb-author-text" data-gb-author="${escHtml(authorDisp)}">${escHtml(authorDisp)}</span></div>
             <div class="gb-posted-at-row"><strong>投稿日時:</strong> <span class="gb-posted-at-text">${escHtml(formatDisp(rawDt))}</span></div>

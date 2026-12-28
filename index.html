@@ -2400,6 +2400,25 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
 
           {
             const modalRoot = document.getElementById("gb-detail-modal") || document.querySelector(".gb-detail-modal");
+            if (modalRoot && !modalRoot.querySelector(".gb-volunteer-guide")) {
+              const guideEl = document.createElement("div");
+              guideEl.className = "gb-volunteer-guide";
+              guideEl.innerHTML = `
+                <div class="gb-volunteer-guide__title">ボランティア報告ガイド（開始〜完了）</div>
+                <ol class="gb-volunteer-guide__list">
+                  <li><strong>着手・完了の更新：</strong>安全確認のうえ「確認中／対応中」→「完了」へ</li>
+                  <li><strong>Before / After 写真：</strong>同じ向き・範囲で各1枚（未設定項目は任意）</li>
+                  <li><strong>回収不可・処理方法：</strong>持ち帰り／集積所／残置（粗大・危険物・私有地は無理せず報告）</li>
+                </ol>
+                <div class="gb-volunteer-guide__note">※ 人・車のナンバー・表札などの写り込みにご注意ください。</div>
+              `;
+              const cleanupTarget = modalRoot.querySelector(".gb-cleanup-photos, .gb-cleanup-table");
+              if (cleanupTarget && cleanupTarget.parentElement) {
+                cleanupTarget.parentElement.insertBefore(guideEl, cleanupTarget);
+              } else {
+                modalRoot.appendChild(guideEl);
+              }
+            }
             if (modalRoot && !modalRoot.querySelector(".gb-report-divider")) {
               const beforeAfterHeading = [...modalRoot.querySelectorAll("h1,h2,h3,h4,div,p,section")]
                 .find((el) => /清掃記録/.test((el.textContent || "").trim()) && el.children.length === 0);
@@ -5134,6 +5153,33 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
 }
 .gb-report-divider + .gb-report-divider {
   display: none !important;
+}
+
+
+/* Volunteer reporting guide in detail modal */
+.gb-volunteer-guide {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.gb-volunteer-guide__title {
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+.gb-volunteer-guide__list {
+  margin: 0;
+  padding-left: 18px;
+}
+.gb-volunteer-guide__note {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #64748b;
 }
 
 </style>

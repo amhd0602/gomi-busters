@@ -5126,6 +5126,16 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
   display: none !important;
 }
 
+
+/* Force single divider before cleanup section */
+.gb-cleanup-photos {
+  border-top: 0 !important;
+  padding-top: 0 !important;
+}
+.gb-report-divider + .gb-report-divider {
+  display: none !important;
+}
+
 </style>
 <div id="gb-auth-backdrop" class="gb-auth-backdrop" hidden>
   <div class="gb-auth-modal" role="dialog" aria-modal="true" aria-labelledby="gb-auth-title">

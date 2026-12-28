@@ -2121,6 +2121,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
         detailModalOpen = true;
         render();
       }
+      window.openReportDetail = openReportDetail;
       function closeReportDetail() {
         detailModalOpen = false;
         const backdrop = document.getElementById("gb-detail-modal");
@@ -2854,8 +2855,22 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           </div>
           <div style="color:#334155;">${esc(String(r.title || '').replace(/投稿地点[（(]\d{5}[）)]/g, `投稿地点: （座標: ${coordText}）`) || `投稿地点: （座標: ${coordText}）`)}</div>
           ${total > 1 ? `<small style="display:block;margin-top:4px;color:#64748b;">同地点 ${indexInGroup + 1}/${total} 件（表示上オフセット）</small>` : ""}
+          <div style="margin-top:6px;font-size:11px;font-weight:600;color:#0f766e;">クリックして詳細・清掃写真を投稿 →</div>
         </div>`;
       marker.bindPopup(popupHtml, { maxWidth: 280, autoPan: true });
+      marker.on("popupopen", (e) => {
+        const root = e.popup?.getElement()?.querySelector(".gb-popup");
+        if (!root || root.dataset.boundOpen === "1") return;
+        root.dataset.boundOpen = "1";
+        root.style.cursor = "pointer";
+        root.title = "クリックして詳細・清掃写真を開く";
+        root.addEventListener("click", (ev) => {
+          if (ev.target.closest("a,button,input,label")) return;
+          if (typeof window.openReportDetail === "function") {
+            window.openReportDetail(r.id);
+          }
+        });
+      });
       marker.addTo(pinLayer);
     });
   }

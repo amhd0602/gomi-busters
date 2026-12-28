@@ -5023,6 +5023,27 @@ body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
   margin: 16px 0 14px;
 }
 
+
+/* CSS-only cleanup layout (no DOM mutation) */
+#gb-detail-modal [class*="cleanup"] ~ [class*="cleanup"],
+.gb-detail-modal [class*="cleanup"] ~ [class*="cleanup"] {
+  display: none !important;
+}
+#gb-detail-modal .gb-before-after-grid,
+.gb-detail-modal .gb-before-after-grid,
+#gb-detail-modal [class*="before-after"],
+.gb-detail-modal [class*="before-after"] {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+}
+#gb-detail-modal [class*="before-after"] > :first-child,
+.gb-detail-modal [class*="before-after"] > :first-child {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #cbd5e1;
+  margin-bottom: 14px;
+}
+
 </style>
 <div id="gb-auth-backdrop" class="gb-auth-backdrop" hidden>
   <div class="gb-auth-modal" role="dialog" aria-modal="true" aria-labelledby="gb-auth-title">

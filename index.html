@@ -5044,6 +5044,7 @@ body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
 
 
 
+
 /* CSS-only cleanup layout (no DOM mutation) */
 .gb-cleanup-photos ~ .gb-cleanup-photos,
 .gb-cleanup-photos ~ .gb-cleanup-table,
@@ -5063,7 +5064,7 @@ body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
   padding-top: 12px !important;
 }
 
-/* Before / After を縦積みし、間に明確な区切り線を入れる */
+/* Before / After を縦積みし、カード外側の間に区切り線を入れる */
 .gb-cleanup-photos > div:last-child,
 .gb-cleanup-photos [style*="grid-template-columns"] {
   display: flex !important;
@@ -5073,18 +5074,25 @@ body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
 .gb-cleanup-photos > div:last-child > :first-child,
 .gb-cleanup-photos [style*="grid-template-columns"] > :first-child {
   margin-bottom: 0 !important;
-  padding-bottom: 14px !important;
+  padding-bottom: 8px !important;
 }
 .gb-cleanup-photos > div:last-child > :first-child::after,
 .gb-cleanup-photos [style*="grid-template-columns"] > :first-child::after {
-  content: "";
-  display: block;
-  margin-top: 14px;
-  border-bottom: 1px solid #94a3b8;
+  content: none !important;
 }
 .gb-cleanup-photos > div:last-child > :nth-child(2),
 .gb-cleanup-photos [style*="grid-template-columns"] > :nth-child(2) {
-  margin-top: 14px !important;
+  position: relative !important;
+  margin-top: 28px !important;
+}
+.gb-cleanup-photos > div:last-child > :nth-child(2)::before,
+.gb-cleanup-photos [style*="grid-template-columns"] > :nth-child(2)::before {
+  content: "" !important;
+  position: absolute !important;
+  top: -15px !important;
+  left: 0 !important;
+  right: 0 !important;
+  border-top: 1px solid #cbd5e1 !important;
 }
 
 .gb-cleanup-table table,
@@ -5100,9 +5108,16 @@ body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
   margin: 0 !important;
 }
 .gb-cleanup-table td + td {
-  margin-top: 14px !important;
-  padding-top: 14px !important;
-  border-top: 1px solid #94a3b8 !important;
+  position: relative !important;
+  margin-top: 28px !important;
+}
+.gb-cleanup-table td + td::before {
+  content: "" !important;
+  position: absolute !important;
+  top: -15px !important;
+  left: 0 !important;
+  right: 0 !important;
+  border-top: 1px solid #cbd5e1 !important;
 }
 
 /* Hide duplicate cleanup table when cleanup photos block exists */

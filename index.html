@@ -2089,7 +2089,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           backdrop.innerHTML = `
             <div class="gb-detail-sheet" role="dialog" aria-modal="true" aria-label="報告詳細">
               <div class="gb-detail-head">
-                <strong>報告詳細</strong>
+                <strong>レポート</strong>
                 <button type="button" class="gb-detail-close" id="gb-detail-close">閉じる</button>
               </div>
               <div id="gb-detail-body"></div>
@@ -2397,6 +2397,23 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
               statusRow.remove();
             }
           }
+
+          {
+            const modalRoot = document.getElementById("gb-detail-modal") || document.querySelector(".gb-detail-modal");
+            if (modalRoot && !modalRoot.querySelector(".gb-report-divider")) {
+              const beforeAfterHeading = [...modalRoot.querySelectorAll("h1,h2,h3,h4,div,p,section")]
+                .find((el) => /清掃記録/.test((el.textContent || "").trim()) && el.children.length === 0);
+              const divider = document.createElement("hr");
+              divider.className = "gb-report-divider";
+              if (beforeAfterHeading && beforeAfterHeading.parentElement) {
+                beforeAfterHeading.parentElement.insertBefore(divider, beforeAfterHeading);
+              } else {
+                const img = modalRoot.querySelector("img");
+                if (img && img.parentElement) img.insertAdjacentElement("afterend", divider);
+              }
+            }
+          }
+
 
 
           const modalEl = document.getElementById("gb-detail-modal");
@@ -4996,6 +5013,14 @@ body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
   display: inline !important;
   opacity: 1 !important;
   visibility: visible !important;
+}
+
+
+#gb-detail-modal .gb-report-divider,
+.gb-detail-modal .gb-report-divider {
+  border: 0;
+  border-top: 1px solid #cbd5e1;
+  margin: 16px 0 14px;
 }
 
 </style>

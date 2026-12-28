@@ -1637,14 +1637,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
               <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
                 <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃前</div>
-                ${(r.before_photo || r.cleanup_photos?.before)
-                  ? `<img src="${r.before_photo || r.cleanup_photos?.before}" alt="清掃前" style="width:100%;height:110px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;" />`
-                  : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
-                <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
-                  清掃前を投稿
-                  <input type="file" accept="image/*" capture="environment" data-report-id="${r.id}" data-cleanup-kind="before" style="display:none;" />
-                </label>
-<div class="gb-before-status-wrap" style="margin-top:8px;display:flex !important;flex-direction:column;gap:6px;">
+<div class="gb-before-status-wrap" style="margin-top:6px;margin-bottom:8px;display:flex !important;flex-direction:column;gap:6px;">
   <label style="font-size:11px;color:#475569;display:flex;flex-direction:column;gap:3px;">
     <span>対応区分</span>
     <select class="gb-before-action" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
@@ -1653,6 +1646,9 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
       <option value="other">その他</option>
     </select>
   </label>
+  <div class="gb-before-shoot-wrap" style="display:flex;">
+    <button type="button" class="ghost gb-before-shoot-btn" style="font-size:12px;padding:5px 10px;cursor:pointer;">写真を撮影</button>
+  </div>
   <label class="gb-before-cancel-wrap" style="display:none;font-size:11px;color:#475569;flex-direction:column;gap:3px;">
     <span>中止理由</span>
     <select class="gb-before-cancel-reason" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
@@ -1667,6 +1663,13 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     <input type="text" class="gb-before-other-input" placeholder="理由や内容を入力" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
   </label>
 </div>
+                ${(r.before_photo || r.cleanup_photos?.before)
+                  ? `<img src="${r.before_photo || r.cleanup_photos?.before}" alt="清掃前" style="width:100%;height:110px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;" />`
+                  : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
+                <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
+                  清掃前を投稿
+                  <input type="file" accept="image/*" capture="environment" data-report-id="${r.id}" data-cleanup-kind="before" style="display:none;" />
+                </label>
               </div>
               <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
                 <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃後</div>
@@ -2164,14 +2167,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                     <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
                       <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃前</div>
-                      ${beforeSrc
-                        ? `<img src="${esc(beforeSrc)}" alt="清掃前" style="width:100%;height:110px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;" />`
-                        : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
-                      <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
-                        清掃前を投稿
-                        <input type="file" accept="image/*" capture="environment" data-report-id="${esc(report.id)}" data-cleanup-kind="before" style="display:none;" />
-                      </label>
-<div class="gb-before-status-wrap" style="margin-top:8px;display:flex !important;flex-direction:column;gap:6px;">
+<div class="gb-before-status-wrap" style="margin-top:6px;margin-bottom:8px;display:flex !important;flex-direction:column;gap:6px;">
   <label style="font-size:11px;color:#475569;display:flex;flex-direction:column;gap:3px;">
     <span>対応区分</span>
     <select class="gb-before-action" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
@@ -2180,6 +2176,9 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
       <option value="other">その他</option>
     </select>
   </label>
+  <div class="gb-before-shoot-wrap" style="display:flex;">
+    <button type="button" class="ghost gb-before-shoot-btn" style="font-size:12px;padding:5px 10px;cursor:pointer;">写真を撮影</button>
+  </div>
   <label class="gb-before-cancel-wrap" style="display:none;font-size:11px;color:#475569;flex-direction:column;gap:3px;">
     <span>中止理由</span>
     <select class="gb-before-cancel-reason" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
@@ -2194,6 +2193,13 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     <input type="text" class="gb-before-other-input" placeholder="理由や内容を入力" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
   </label>
 </div>
+                      ${beforeSrc
+                        ? `<img src="${esc(beforeSrc)}" alt="清掃前" style="width:100%;height:110px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;" />`
+                        : `<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#fff;border-radius:6px;margin-bottom:6px;">未登録</div>`}
+                      <label class="ghost" style="display:inline-block;cursor:pointer;font-size:12px;padding:4px 8px;">
+                        清掃前を投稿
+                        <input type="file" accept="image/*" capture="environment" data-report-id="${esc(report.id)}" data-cleanup-kind="before" style="display:none;" />
+                      </label>
                     </div>
                     <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
                       <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃後</div>
@@ -5471,13 +5477,36 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
 </script>
 <!-- GB_AUTH_HOOKS_END -->
 
+<!-- GB_BEFORE_STATUS_CTRL_START -->
 <script>
 (function() {
-  const UI_HTML = "<div class=\"gb-before-status-wrap\" style=\"margin-top:8px;display:flex !important;flex-direction:column;gap:6px;\">\n  <label style=\"font-size:11px;color:#475569;display:flex;flex-direction:column;gap:3px;\">\n    <span>対応区分</span>\n    <select class=\"gb-before-action\" style=\"padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;\">\n      <option value=\"start\">着手</option>\n      <option value=\"cancel\">中止</option>\n      <option value=\"other\">その他</option>\n    </select>\n  </label>\n  <label class=\"gb-before-cancel-wrap\" style=\"display:none;font-size:11px;color:#475569;flex-direction:column;gap:3px;\">\n    <span>中止理由</span>\n    <select class=\"gb-before-cancel-reason\" style=\"padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;\">\n      <option value=\"\">選択してください</option>\n      <option value=\"no_trash\">ゴミがないため</option>\n      <option value=\"safety\">安全のため</option>\n      <option value=\"other\">その他</option>\n    </select>\n  </label>\n  <label class=\"gb-before-other-wrap\" style=\"display:none;font-size:11px;color:#475569;flex-direction:column;gap:3px;\">\n    <span>詳細（その他）</span>\n    <input type=\"text\" class=\"gb-before-other-input\" placeholder=\"理由や内容を入力\" style=\"padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;\">\n  </label>\n</div>";
+  const UI_HTML = "<div class=\"gb-before-status-wrap\" style=\"margin-top:6px;margin-bottom:8px;display:flex !important;flex-direction:column;gap:6px;\">\n  <label style=\"font-size:11px;color:#475569;display:flex;flex-direction:column;gap:3px;\">\n    <span>対応区分</span>\n    <select class=\"gb-before-action\" style=\"padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;\">\n      <option value=\"start\">着手</option>\n      <option value=\"cancel\">中止</option>\n      <option value=\"other\">その他</option>\n    </select>\n  </label>\n  <div class=\"gb-before-shoot-wrap\" style=\"display:flex;\">\n    <button type=\"button\" class=\"ghost gb-before-shoot-btn\" style=\"font-size:12px;padding:5px 10px;cursor:pointer;\">写真を撮影</button>\n  </div>\n  <label class=\"gb-before-cancel-wrap\" style=\"display:none;font-size:11px;color:#475569;flex-direction:column;gap:3px;\">\n    <span>中止理由</span>\n    <select class=\"gb-before-cancel-reason\" style=\"padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;\">\n      <option value=\"\">選択してください</option>\n      <option value=\"no_trash\">ゴミがないため</option>\n      <option value=\"safety\">安全のため</option>\n      <option value=\"other\">その他</option>\n    </select>\n  </label>\n  <label class=\"gb-before-other-wrap\" style=\"display:none;font-size:11px;color:#475569;flex-direction:column;gap:3px;\">\n    <span>詳細（その他）</span>\n    <input type=\"text\" class=\"gb-before-other-input\" placeholder=\"理由や内容を入力\" style=\"padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;\">\n  </label>\n</div>";
+
+  function findMapCameraTrigger(card) {
+    const selectors = [
+      '[data-action*="camera"]',
+      '[data-camera]',
+      '.gb-camera-btn',
+      '#gbCameraBtn',
+      'button[aria-label*="カメラ"]',
+      'button[title*="カメラ"]',
+      'a[aria-label*="カメラ"]',
+      'label[for*="camera"]'
+    ];
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (el && !el.closest(".gb-before-status-wrap")) return el;
+    }
+    const mapInput = document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])');
+    if (mapInput) return mapInput;
+    return card ? card.querySelector('input[type="file"][data-cleanup-kind="before"]') : null;
+  }
 
   function syncBeforeStatusUI(wrap) {
     if (!wrap) return;
+    wrap.style.setProperty("display", "flex", "important");
     const actionEl = wrap.querySelector(".gb-before-action");
+    const shootWrap = wrap.querySelector(".gb-before-shoot-wrap");
     const cancelWrap = wrap.querySelector(".gb-before-cancel-wrap");
     const cancelEl = wrap.querySelector(".gb-before-cancel-reason");
     const otherWrap = wrap.querySelector(".gb-before-other-wrap");
@@ -5485,10 +5514,12 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
     if (!actionEl || !cancelWrap || !cancelEl || !otherWrap || !otherInput) return;
 
     const action = actionEl.value;
+    const isStart = action === "start";
     const isCancel = action === "cancel";
     const isActionOther = action === "other";
     const isCancelOther = isCancel && cancelEl.value === "other";
 
+    if (shootWrap) shootWrap.style.display = isStart ? "flex" : "none";
     cancelWrap.style.display = isCancel ? "flex" : "none";
     if (!isCancel) cancelEl.value = "";
 
@@ -5508,8 +5539,9 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
         const temp = document.createElement("div");
         temp.innerHTML = UI_HTML;
         wrap = temp.firstElementChild;
-        const label = input.closest("label") || input;
-        label.insertAdjacentElement("afterend", wrap);
+        const titleEl = [...card.children].find((el) => (el.textContent || "").trim() === "清掃前");
+        if (titleEl) titleEl.insertAdjacentElement("afterend", wrap);
+        else card.prepend(wrap);
       }
       syncBeforeStatusUI(wrap);
     });
@@ -5519,6 +5551,14 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
     const wrap = e.target && e.target.closest && e.target.closest(".gb-before-status-wrap");
     if (!wrap) return;
     syncBeforeStatusUI(wrap);
+  });
+
+  document.addEventListener("click", function(e) {
+    const btn = e.target && e.target.closest && e.target.closest(".gb-before-shoot-btn");
+    if (!btn) return;
+    const card = btn.closest('div[style*="border:1px solid #cbd5e1"]');
+    const trigger = findMapCameraTrigger(card);
+    if (trigger) trigger.click();
   });
 
   function init() {
@@ -5534,13 +5574,11 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 })();
 </script>
+<!-- GB_BEFORE_STATUS_CTRL_END -->
 <style id="gb-before-status-override">
 .gb-before-status-wrap {
   display: flex !important;

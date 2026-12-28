@@ -324,9 +324,9 @@
         background: rgba(15, 23, 42, 0.62);
         z-index: 9990;
         display: none;
-        align-items: flex-end;
+        align-items: center;
         justify-content: center;
-        padding: 12px;
+        padding: 16px;
       }
       .gb-detail-backdrop.is-open {
         display: flex;
@@ -334,7 +334,9 @@
       .gb-detail-sheet {
         width: 100%;
         max-width: 560px;
-        max-height: 85vh;
+        max-height: calc(100vh - 32px);
+        min-height: 220px;
+        margin: auto;
         overflow-y: auto;
         background: #ffffff;
         color: #0f172a;
@@ -2106,7 +2108,10 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
         const detailEl = document.getElementById("detail");
         const bodyEl = document.getElementById("gb-detail-body");
         if (detailEl && bodyEl) {
-          bodyEl.innerHTML = detailEl.innerHTML;
+          const html = (detailEl.innerHTML || "").trim();
+          bodyEl.innerHTML = html || (report
+            ? `<div style="font-size:13px;color:#0f172a;"><div><strong>${report.id || ""}</strong> · ${report.status || ""}</div><div style="margin-top:6px;color:#475569;">${report.place || report.title || "詳細情報を読み込み中..."}</div></div>`
+            : `<div style="font-size:13px;color:#64748b;">報告データを取得できませんでした。</div>`);
           bodyEl.querySelectorAll("button[data-status]").forEach((btn) => {
             btn.addEventListener("click", () => {
               const orig = detailEl.querySelector(`button[data-status="${btn.dataset.status}"]`);

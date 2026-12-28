@@ -2469,7 +2469,10 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
               )
             : null;
 
-          if (origCleanup) {
+          const hasPhotosBlock = Boolean(bodyEl.querySelector(".gb-cleanup-photos"));
+          if (hasPhotosBlock) {
+            // Keep single cleanup block when .gb-cleanup-photos is already rendered
+          } else if (origCleanup) {
             const cloned = origCleanup.cloneNode(true);
             cloned.classList.add("gb-cleanup-table");
             cloned.style.display = "block";
@@ -5078,6 +5081,13 @@ body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
   padding-top: 14px !important;
   border-top: 1px solid #cbd5e1 !important;
 }
+
+/* Hide duplicate cleanup table when cleanup photos block exists */
+[id*="detail"] :is(.gb-cleanup-photos) ~ .gb-cleanup-table,
+body:has(.gb-cleanup-photos) .gb-cleanup-table {
+  display: none !important;
+}
+
 </style>
 <div id="gb-auth-backdrop" class="gb-auth-backdrop" hidden>
   <div class="gb-auth-modal" role="dialog" aria-modal="true" aria-labelledby="gb-auth-title">

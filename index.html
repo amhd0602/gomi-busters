@@ -2126,7 +2126,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                 </div>
                 
                 <div class="gb-meta-stack" style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:#334155;">
-                  <div class="gb-author-row"><strong>投稿者:</strong> <span class="gb-author-text" data-gb-author="${esc(report.author || report.poster || report.user_name || report.created_by || "")}">${esc(report.author || report.poster || report.user_name || report.created_by || "未設定")}</span></div>
+                  <div class="gb-author-row"><strong>発見者:</strong> <span class="gb-author-text" data-gb-author="${esc(report.author || report.poster || report.user_name || report.created_by || "")}">${esc(report.author || report.poster || report.user_name || report.created_by || "未設定")}</span></div>
                   <div class="gb-posted-at-row"><strong>投稿日時:</strong> <span class="gb-posted-at-text">${esc(report.posted_at || report.created_at || report.datetime || report.date || "未設定")}</span></div>
                   <div class="gb-coord-row"><strong>投稿地点:</strong> <span class="gb-coord-text">${esc(lat && lng ? `${lat}, ${lng}` : "未設定")}</span></div>
                 </div>
@@ -2345,7 +2345,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           const STATE_LABEL_MAP = { pending: "確認中", open: "未対応", review: "確認中", in_progress: "対応中", resolved: "対応済み", closed: "完了", draft: "下書き", published: "公開済み", submitted: "投稿済み" };
           const statusDisp = rawStatus ? (STATUS_LABEL_MAP[String(rawStatus).toLowerCase()] || rawStatus) : "未設定";
           metaStack.innerHTML = `
-            <div class="gb-author-row"><strong>投稿者:</strong> <span class="gb-author-text" data-gb-author="${escHtml(authorDisp)}">${escHtml(authorDisp)}</span></div>
+            <div class="gb-author-row"><strong>発見者:</strong> <span class="gb-author-text" data-gb-author="${escHtml(authorDisp)}">${escHtml(authorDisp)}</span></div>
             <div class="gb-posted-at-row"><strong>投稿日時:</strong> <span class="gb-posted-at-text">${escHtml(formatDisp(rawDt))}</span></div>
             <div class="gb-coord-row"><strong>投稿地点:</strong> <span class="gb-coord-text">${
               hasCoords
@@ -2357,6 +2357,25 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             <div class="gb-status-row"><strong>状況:</strong> <span class="gb-status-text" data-gb-status="${escHtml(rawStatus)}">${escHtml(statusDisp)}</span></div>
             <div class="gb-state-row"><strong>投稿状況:</strong> <span class="gb-state-text" data-gb-state="${escHtml(rawState)}">${escHtml(stateDisp)}</span></div>
           `;
+
+          {
+            const stRow = metaStack.querySelector(".gb-status-row");
+            let stateRow = metaStack.querySelector(".gb-state-row");
+            const fallbackVal = (typeof statusDisp !== "undefined" && statusDisp)
+              ? statusDisp
+              : (stRow ? (stRow.querySelector(".gb-status-text")?.textContent || stRow.textContent || "").replace(/^状況:\s*/, "").trim() : "");
+            if (!stateRow && fallbackVal) {
+              stateRow = document.createElement("div");
+              stateRow.className = "gb-state-row";
+              stateRow.innerHTML = `<strong>投稿状況:</strong> <span class="gb-state-text">${escHtml(fallbackVal)}</span>`;
+              if (stRow) {
+                stRow.replaceWith(stateRow);
+              } else {
+                metaStack.appendChild(stateRow);
+              }
+            }
+          }
+
 
           const stateRow = metaStack.querySelector(".gb-state-row");
           const statusRow = metaStack.querySelector(".gb-status-row");
@@ -3472,7 +3491,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
   body.gb-mode-confirm .stats,
   body.gb-mode-confirm .summary-grid,
   body.gb-mode-confirm [class*="stat"],
-  body.gb-mode-confirm [class*="summary"]:not(.gb-status-row):not(.gb-status-text)  {
+  body.gb-mode-confirm [class*="summary"]:not(.gb-status-row):not(.gb-status-text):not(.gb-state-row):not(.gb-state-text) {
     display: none !important;
   }
 </style>
@@ -4957,6 +4976,23 @@ body.gb-mode-confirm .gb-detail-modal .gb-status-row,
 body.gb-mode-confirm #gb-detail-modal .gb-status-row .gb-status-text,
 body.gb-mode-confirm .gb-detail-modal .gb-status-row .gb-status-text,
 #gb-detail-modal .gb-status-row .gb-status-text {
+  display: inline !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+
+body.gb-mode-confirm #gb-detail-modal .gb-state-row,
+body.gb-mode-confirm .gb-detail-modal .gb-state-row,
+#gb-detail-modal .gb-state-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+body.gb-mode-confirm #gb-detail-modal .gb-state-row .gb-state-text,
+body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
+#gb-detail-modal .gb-state-row .gb-state-text {
   display: inline !important;
   opacity: 1 !important;
   visibility: visible !important;

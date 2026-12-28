@@ -2216,7 +2216,30 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           const latVal = Number(latRaw);
           const lngVal = Number(lngRaw);
 
+          const parseLatLngText = (txt) => {
+            if (!txt) return null;
+            const m = String(txt).match(/(-?\d{1,3}\.\d+)\s*[,、]\s*(-?\d{1,3}\.\d+)/);
+            if (!m) return null;
+            const a = Number(m[1]), b = Number(m[2]);
+            if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+            return [a, b];
+          };
+
           const resolveCoordsFromDomOrMap = (id) => {
+            const popupEl = document.querySelector(".leaflet-popup-content");
+            if (popupEl) {
+              const fromPopupText = parseLatLngText(popupEl.textContent || "");
+              if (fromPopupText) return fromPopupText;
+            }
+            for (const k of Object.keys(window)) {
+              try {
+                const v = window[k];
+                const ll = v && v._popup && (v._popup._latlng || (typeof v._popup.getLatLng === "function" && v._popup.getLatLng()));
+                if (ll && Number.isFinite(Number(ll.lat)) && Number.isFinite(Number(ll.lng))) {
+                  return [Number(ll.lat), Number(ll.lng)];
+                }
+              } catch (_) {}
+            }
             if (Number.isFinite(latVal) && Number.isFinite(lngVal)) {
               return [latVal, lngVal];
             }
@@ -2288,15 +2311,37 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             <div class="gb-coord-row"><strong>投稿地点:</strong> <span class="gb-coord-text">${coordLabel}</span></div>
           `;
 
-          const idEl = [...bodyEl.querySelectorAll("strong, div, p, span")].find((el) =>
-            (el.textContent || "").trim() === String(mergedReport.id || "").trim() && el.textContent.trim().length > 0
-          );
-          const idContainer = idEl?.closest("div") || bodyEl.firstElementChild;
-          if (idContainer && idContainer.parentElement === bodyEl) {
-            idContainer.insertAdjacentElement("afterend", metaStack);
-          } else {
-            bodyEl.prepend(metaStack);
+          const modalEl = document.getElementById("gb-detail-modal");
+          const modalHeader = modalEl?.querySelector(".gb-detail-header, header, .modal-header") || bodyEl.previousElementSibling;
+          const idTextVal = String(mergedReport.id || "").trim();
+
+          // 本文内の重複 ID 行を除去しつつ、報告詳細のすぐ下に ID を配置
+          bodyEl.querySelectorAll(".gb-detail-id-row").forEach((el) => el.remove());
+          const idCandidates = [...bodyEl.querySelectorAll("strong, div, p, span")].filter((el) => {
+            if (el.closest(".gb-meta-stack, .gb-report-photo-wrap")) return false;
+            const t = (el.textContent || "").trim();
+            return idTextVal && t === idTextVal && el.children.length === 0;
+          });
+          idCandidates.forEach((el) => {
+            const row = el.closest("div");
+            if (row && row !== bodyEl && row.textContent.trim() === idTextVal) row.remove();
+            else el.remove();
+          });
+
+          let idBanner = modalEl?.querySelector(".gb-detail-id-banner");
+          if (!idBanner) {
+            idBanner = document.createElement("div");
+            idBanner.className = "gb-detail-id-banner";
+            idBanner.style.cssText = "padding:0 20px 6px;font-size:13px;font-weight:700;color:#0f172a;";
           }
+          idBanner.textContent = idTextVal;
+          if (modalHeader && modalHeader.parentElement) {
+            modalHeader.insertAdjacentElement("afterend", idBanner);
+          } else {
+            bodyEl.prepend(idBanner);
+          }
+
+          bodyEl.prepend(metaStack);
 
           let photoWrap = bodyEl.querySelector(".gb-report-photo-wrap");
           if (!photoWrap) {

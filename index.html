@@ -2338,9 +2338,13 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           metaStack.innerHTML = `
             <div class="gb-author-row"><strong>投稿者:</strong> <span class="gb-author-text" data-gb-author="${escHtml(authorDisp)}">${escHtml(authorDisp)}</span></div>
             <div class="gb-posted-at-row"><strong>投稿日時:</strong> <span class="gb-posted-at-text">${escHtml(formatDisp(rawDt))}</span></div>
-            <div class="gb-coord-row"><strong>投稿地点:</strong> <span class="gb-coord-text">${escHtml(coordLabel)}</span></div>
+            <div class="gb-coord-row"><strong>投稿地点:</strong> <span class="gb-coord-text">${
+              hasCoords
+                ? `（<a href="https://www.google.com/maps?q=${encodeURIComponent(resolvedCoords[0].toFixed(6) + "," + resolvedCoords[1].toFixed(6))}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">座標: ${resolvedCoords[0].toFixed(6)}, ${resolvedCoords[1].toFixed(6)}</a>）`
+                : "（座標: 未設定）"
+            }</span></div>
             <div class="gb-kind-row"><strong>ごみ種別:</strong> <span class="gb-kind-text" data-gb-kind="${escHtml(rawKind)}">${escHtml(kindDisp)}</span></div>
-            <div class="gb-scale-row"><strong>規模（量）:</strong> <span class="gb-scale-text" data-gb-scale="${escHtml(rawScale)}">${escHtml(scaleDisp)}</span></div>
+            <div class="gb-scale-row"><strong>規模（回収に必要な人数の目安）:</strong> <span class="gb-scale-text" data-gb-scale="${escHtml(rawScale)}">${escHtml(scaleDisp)}</span></div>
             <div class="gb-state-row"><strong>投稿状況:</strong> <span class="gb-state-text" data-gb-state="${escHtml(rawState)}">${escHtml(stateDisp)}</span></div>
           `;
 

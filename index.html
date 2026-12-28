@@ -2839,9 +2839,24 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     ensureSettingsTab();
     paintStatusBadges();
     if ("MutationObserver" in window) {
+      let gbObsTimer = null;
+      let gbObsRunning = false;
+      const runSafe = () => {
+        if (gbObsRunning) return;
+        gbObsRunning = true;
+        try {
+          ensureSettingsTab();
+          paintStatusBadges();
+        } finally {
+          setTimeout(() => { gbObsRunning = false; }, 120);
+        }
+      };
       new MutationObserver(() => {
-        ensureSettingsTab();
-        paintStatusBadges();
+        if (gbObsTimer) return;
+        gbObsTimer = setTimeout(() => {
+          gbObsTimer = null;
+          runSafe();
+        }, 250);
       }).observe(document.body, { childList: true, subtree: true });
     }
   }

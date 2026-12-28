@@ -2125,10 +2125,10 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                   <span class="badge" data-status="${esc(report.status || "open")}">${esc(report.status || "open")}</span>
                 </div>
                 
-                <div style="margin-top:6px;color:#475569;">${esc(lat && lng ? `投稿地点（${lat}, ${lng}）` : (report.place || report.title || "投稿地点（緯度, 経度）"))}</div>
-                <div class="gb-posted-at-row" style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:#334155;">
-                  <span><strong>投稿日時:</strong> <span class="gb-posted-at-text">${esc(report.posted_at || report.created_at || report.datetime || report.date || "未設定")}</span></span>
-                  <input type="datetime-local" class="gb-posted-at-input" data-report-id="${esc(report.id || "")}" style="font-size:12px;padding:2px 6px;border:1px solid #cbd5e1;border-radius:6px;" />
+                <div class="gb-meta-stack" style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:#334155;">
+                  <div class="gb-author-row"><strong>投稿者:</strong> <span class="gb-author-text" data-gb-author="${esc(report.author || report.poster || report.user_name || report.created_by || "")}">${esc(report.author || report.poster || report.user_name || report.created_by || "未設定")}</span></div>
+                  <div class="gb-posted-at-row"><strong>投稿日時:</strong> <span class="gb-posted-at-text">${esc(report.posted_at || report.created_at || report.datetime || report.date || "未設定")}</span></div>
+                  <div class="gb-coord-row"><strong>投稿地点:</strong> <span class="gb-coord-text">${esc(lat && lng ? `${lat}, ${lng}` : "未設定")}</span></div>
                 </div>
                 ${mainPhoto ? `<img src="${esc(mainPhoto)}" alt="報告写真" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin-top:10px;display:block;" />` : ""}
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
@@ -2215,38 +2215,87 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           const lngRaw = mergedReport?.lng ?? mergedReport?.lon ?? mergedReport?.longitude ?? mergedReport?.coords?.[1] ?? mergedReport?.location?.lng;
           const latVal = Number(latRaw);
           const lngVal = Number(lngRaw);
-          const hasCoords = Number.isFinite(latVal) && Number.isFinite(lngVal);
-          const coordLabel = hasCoords ? `投稿地点（${latVal.toFixed(6)}, ${lngVal.toFixed(6)}）` : "投稿地点（緯度, 経度）";
 
+          const resolveCoordsFromDomOrMap = (id) => {
+            if (Number.isFinite(latVal) && Number.isFinite(lngVal)) {
+              return [latVal, lngVal];
+            }
+            const g = mergedReport?.geometry?.coordinates;
+            if (Array.isArray(g) && g.length >= 2) {
+              const gLng = Number(g[0]), gLat = Number(g[1]);
+              if (Number.isFinite(gLat) && Number.isFinite(gLng)) return [gLat, gLng];
+            }
+            const candidates = [
+              window.__GB_REPORTS__,
+              window.GB_REPORTS,
+              window.reports,
+              window.ViewerApp?.reports
+            ];
+            for (const list of candidates) {
+              if (!Array.isArray(list)) continue;
+              const found = list.find((r) => r && String(r.id || r.report_id || "") === String(id));
+              if (found) {
+                const fLat = Number(found.lat ?? found.latitude ?? found.coords?.[0]);
+                const fLng = Number(found.lng ?? found.lon ?? found.longitude ?? found.coords?.[1]);
+                if (Number.isFinite(fLat) && Number.isFinite(fLng)) return [fLat, fLng];
+              }
+            }
+            return null;
+          };
+
+          const resolvedCoords = resolveCoordsFromDomOrMap(mergedReport.id);
+          const hasCoords = Array.isArray(resolvedCoords);
+          const coordLabel = hasCoords
+            ? `${resolvedCoords[0].toFixed(6)}, ${resolvedCoords[1].toFixed(6)}`
+            : "未設定";
+
+          // 既存の5桁表記・重複 datetime-local を除去
+          bodyEl.querySelectorAll("input.gb-posted-at-input, input[type=\"datetime-local\"]").forEach((el) => el.remove());
           bodyEl.querySelectorAll("*").forEach((el) => {
             if (el.children.length === 0 && typeof el.textContent === "string") {
-              if (/投稿地点[（(]\s*\d{5}\s*[）)]/.test(el.textContent)) {
-                el.textContent = el.textContent.replace(/投稿地点[（(]\s*\d{5}\s*[）)]/g, coordLabel);
+              if (/投稿地点[（(]?\s*(?:\d{5}|緯度,\s*経度)\s*[）)]?/.test(el.textContent)) {
+                el.closest("div")?.remove();
               }
             }
           });
 
+          const rawAuthor =
+            mergedReport?.author ||
+            mergedReport?.poster ||
+            mergedReport?.user_name ||
+            mergedReport?.userName ||
+            mergedReport?.created_by ||
+            mergedReport?.posted_by ||
+            "";
+          const authorDisp = rawAuthor ? String(rawAuthor) : "未設定";
+
           const rawDt = mergedReport?.posted_at || mergedReport?.created_at || mergedReport?.timestamp || mergedReport?.datetime || mergedReport?.date || "";
-          const toLocalInput = (v) => {
-            if (!v) return "";
-            const d = new Date(v);
-            if (Number.isNaN(d.getTime())) return String(v).slice(0, 16);
-            const pad = (n) => String(n).padStart(2, "0");
-            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-          };
           const formatDisp = (v) => {
             if (!v) return "未設定";
             const d = new Date(v);
             return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString("ja-JP");
           };
 
-          let dtRow = bodyEl.querySelector(".gb-posted-at-row");
-          if (!dtRow) {
-            dtRow = document.createElement("div");
-            dtRow.className = "gb-posted-at-row";
-            dtRow.style.cssText = "margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:#334155;";
-            dtRow.innerHTML = `<span><strong>投稿日時:</strong> <span class="gb-posted-at-text"></span></span><input type="datetime-local" class="gb-posted-at-input" style="font-size:12px;padding:2px 6px;border:1px solid #cbd5e1;border-radius:6px;" />`;
-            bodyEl.prepend(dtRow);
+          // 既存メタ行を一旦片付けて ID 直下に統一配置
+          bodyEl.querySelectorAll(".gb-meta-stack, .gb-author-row, .gb-posted-at-row, .gb-coord-row").forEach((el) => el.remove());
+
+          const metaStack = document.createElement("div");
+          metaStack.className = "gb-meta-stack";
+          metaStack.style.cssText = "margin:6px 0 10px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:#334155;";
+          metaStack.innerHTML = `
+            <div class="gb-author-row"><strong>投稿者:</strong> <span class="gb-author-text" data-gb-author="${String(authorDisp).replace(/"/g, "&quot;")}">${authorDisp}</span></div>
+            <div class="gb-posted-at-row"><strong>投稿日時:</strong> <span class="gb-posted-at-text">${formatDisp(rawDt)}</span></div>
+            <div class="gb-coord-row"><strong>投稿地点:</strong> <span class="gb-coord-text">${coordLabel}</span></div>
+          `;
+
+          const idEl = [...bodyEl.querySelectorAll("strong, div, p, span")].find((el) =>
+            (el.textContent || "").trim() === String(mergedReport.id || "").trim() && el.textContent.trim().length > 0
+          );
+          const idContainer = idEl?.closest("div") || bodyEl.firstElementChild;
+          if (idContainer && idContainer.parentElement === bodyEl) {
+            idContainer.insertAdjacentElement("afterend", metaStack);
+          } else {
+            bodyEl.prepend(metaStack);
           }
 
           let photoWrap = bodyEl.querySelector(".gb-report-photo-wrap");
@@ -2254,43 +2303,12 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             photoWrap = document.createElement("div");
             photoWrap.className = "gb-report-photo-wrap";
             photoWrap.style.cssText = "margin:8px 0 10px;";
-            dtRow.insertAdjacentElement("afterend", photoWrap);
           }
+          metaStack.insertAdjacentElement("afterend", photoWrap);
           if (resolvedPhoto) {
             photoWrap.innerHTML = `<img src="${resolvedPhoto.replace(/"/g, "&quot;")}" alt="${(mergedReport.id || "報告") + "の画像"}" style="width:100%;max-height:240px;object-fit:cover;border-radius:8px;display:block;" />`;
           } else {
             photoWrap.innerHTML = `<div style="font-size:12px;color:#64748b;padding:8px;border:1px dashed #cbd5e1;border-radius:8px;">画像データなし</div>`;
-          }
-          const dtText = dtRow.querySelector(".gb-posted-at-text");
-          const dtInput = dtRow.querySelector(".gb-posted-at-input");
-          if (dtText) dtText.textContent = formatDisp(rawDt);
-          if (dtInput) {
-            dtInput.value = toLocalInput(rawDt);
-            dtInput.onchange = () => {
-              const isoVal = dtInput.value ? new Date(dtInput.value).toISOString() : "";
-              if (report) {
-                report.posted_at = isoVal;
-                report.created_at = isoVal;
-              }
-              if (dtText) dtText.textContent = formatDisp(isoVal);
-              try {
-                const keys = Object.keys(localStorage).filter((k) => /gomi|gb|report/i.test(k));
-                for (const k of keys) {
-                  const parsed = JSON.parse(localStorage.getItem(k) || "null");
-                  if (Array.isArray(parsed)) {
-                    const hit = parsed.find((item) => item && report && item.id === report.id);
-                    if (hit) {
-                      hit.posted_at = isoVal;
-                      hit.created_at = isoVal;
-                      localStorage.setItem(k, JSON.stringify(parsed));
-                    }
-                  }
-                }
-              } catch (_) {}
-              if (window.ViewerApp && typeof window.ViewerApp.render === "function") {
-                window.ViewerApp.render();
-              }
-            };
           }
 
           bodyEl.querySelectorAll("button[data-status]").forEach((btn) => {

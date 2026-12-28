@@ -3449,7 +3449,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
   body.gb-mode-confirm .stats,
   body.gb-mode-confirm .summary-grid,
   body.gb-mode-confirm [class*="stat"],
-  body.gb-mode-confirm [class*="summary"] {
+  body.gb-mode-confirm [class*="summary"]:not(.gb-status-row)  {
     display: none !important;
   }
 </style>
@@ -4921,6 +4921,15 @@ body.gb-mode-settings #tab-viewer {
   display: inline-flex !important;
   visibility: visible !important;
 }
+
+body.gb-mode-confirm #gb-detail-modal .gb-status-row,
+body.gb-mode-confirm .gb-detail-modal .gb-status-row,
+#gb-detail-modal .gb-status-row {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+}
+
 </style>
 <div id="gb-auth-backdrop" class="gb-auth-backdrop" hidden>
   <div class="gb-auth-modal" role="dialog" aria-modal="true" aria-labelledby="gb-auth-title">

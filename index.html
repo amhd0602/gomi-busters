@@ -2112,7 +2112,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           if (html) {
             bodyEl.innerHTML = html;
           } else if (report) {
-            const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",""":"&quot;","'":"&#39;" }[c]));
+            const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
             const beforeSrc = report.before_photo || report.cleanup_photos?.before || "";
             const afterSrc = report.after_photo || report.cleanup_photos?.after || "";
             const mainPhoto = report.photo || report.photo_url || report.image || "";

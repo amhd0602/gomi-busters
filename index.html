@@ -3449,7 +3449,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
   body.gb-mode-confirm .stats,
   body.gb-mode-confirm .summary-grid,
   body.gb-mode-confirm [class*="stat"],
-  body.gb-mode-confirm [class*="summary"]:not(.gb-status-row)  {
+  body.gb-mode-confirm [class*="summary"]:not(.gb-status-row):not(.gb-status-text)  {
     display: none !important;
   }
 </style>
@@ -4928,6 +4928,15 @@ body.gb-mode-confirm .gb-detail-modal .gb-status-row,
   display: flex !important;
   align-items: center;
   gap: 6px;
+}
+
+
+body.gb-mode-confirm #gb-detail-modal .gb-status-row .gb-status-text,
+body.gb-mode-confirm .gb-detail-modal .gb-status-row .gb-status-text,
+#gb-detail-modal .gb-status-row .gb-status-text {
+  display: inline !important;
+  opacity: 1 !important;
+  visibility: visible !important;
 }
 
 </style>

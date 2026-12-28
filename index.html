@@ -1644,7 +1644,6 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                   清掃前を投稿
                   <input type="file" accept="image/*" capture="environment" data-report-id="${r.id}" data-cleanup-kind="before" style="display:none;" />
                 </label>
-              </div>
 <div class="gb-before-status-wrap" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
   <label style="font-size:11px;color:#475569;display:flex;flex-direction:column;gap:3px;">
     <span>対応区分</span>
@@ -1668,6 +1667,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     <input type="text" class="gb-before-other-input" placeholder="理由や内容を入力" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
   </label>
 </div>
+              </div>
               <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
                 <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃後</div>
                 ${(r.after_photo || r.cleanup_photos?.after)
@@ -2171,7 +2171,6 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                         清掃前を投稿
                         <input type="file" accept="image/*" capture="environment" data-report-id="${esc(report.id)}" data-cleanup-kind="before" style="display:none;" />
                       </label>
-                    </div>
 <div class="gb-before-status-wrap" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
   <label style="font-size:11px;color:#475569;display:flex;flex-direction:column;gap:3px;">
     <span>対応区分</span>
@@ -2195,6 +2194,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     <input type="text" class="gb-before-other-input" placeholder="理由や内容を入力" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
   </label>
 </div>
+                    </div>
                     <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
                       <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃後</div>
                       ${afterSrc
@@ -5473,6 +5473,8 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
 
 <script>
 (function() {
+  const UI_HTML = "<div class=\"gb-before-status-wrap\" style=\"margin-top:8px;display:flex;flex-direction:column;gap:6px;\">\n  <label style=\"font-size:11px;color:#475569;display:flex;flex-direction:column;gap:3px;\">\n    <span>対応区分</span>\n    <select class=\"gb-before-action\" style=\"padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;\">\n      <option value=\"start\">着手</option>\n      <option value=\"cancel\">中止</option>\n      <option value=\"other\">その他</option>\n    </select>\n  </label>\n  <label class=\"gb-before-cancel-wrap\" style=\"display:none;font-size:11px;color:#475569;flex-direction:column;gap:3px;\">\n    <span>中止理由</span>\n    <select class=\"gb-before-cancel-reason\" style=\"padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;\">\n      <option value=\"\">選択してください</option>\n      <option value=\"no_trash\">ゴミがないため</option>\n      <option value=\"safety\">安全のため</option>\n      <option value=\"other\">その他</option>\n    </select>\n  </label>\n  <label class=\"gb-before-other-wrap\" style=\"display:none;font-size:11px;color:#475569;flex-direction:column;gap:3px;\">\n    <span>詳細（その他）</span>\n    <input type=\"text\" class=\"gb-before-other-input\" placeholder=\"理由や内容を入力\" style=\"padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;\">\n  </label>\n</div>";
+
   function syncBeforeStatusUI(wrap) {
     if (!wrap) return;
     const actionEl = wrap.querySelector(".gb-before-action");
@@ -5495,15 +5497,48 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
     if (!showOther) otherInput.value = "";
   }
 
+  function mountAllBeforeStatusUI(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    const inputs = scope.querySelectorAll('input[type="file"][data-cleanup-kind="before"]');
+    inputs.forEach((input) => {
+      const card = input.closest('div[style*="border:1px solid #cbd5e1"]') || input.parentElement;
+      if (!card) return;
+      let wrap = card.querySelector(".gb-before-status-wrap");
+      if (!wrap) {
+        const temp = document.createElement("div");
+        temp.innerHTML = UI_HTML;
+        wrap = temp.firstElementChild;
+        const label = input.closest("label") || input;
+        label.insertAdjacentElement("afterend", wrap);
+      }
+      syncBeforeStatusUI(wrap);
+    });
+  }
+
   document.addEventListener("change", function(e) {
     const wrap = e.target && e.target.closest && e.target.closest(".gb-before-status-wrap");
     if (!wrap) return;
     syncBeforeStatusUI(wrap);
   });
 
-  document.addEventListener("DOMContentLoaded", function() {
-    document.querySelectorAll(".gb-before-status-wrap").forEach(syncBeforeStatusUI);
-  });
+  function init() {
+    mountAllBeforeStatusUI(document);
+    if (!document.body) return;
+    const observer = new MutationObserver(function(mutations) {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (node.nodeType === 1) mountAllBeforeStatusUI(node);
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
 </script>
 </body>

@@ -5043,6 +5043,7 @@ body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
 
 
 
+
 /* CSS-only cleanup layout (no DOM mutation) */
 .gb-cleanup-photos ~ .gb-cleanup-photos,
 .gb-cleanup-photos ~ .gb-cleanup-table,
@@ -5051,17 +5052,39 @@ body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
   display: none !important;
 }
 
-.gb-cleanup-photos > div[style*="grid"],
-.gb-cleanup-photos > div[style*="flex"] {
+/* 清掃記録の直前に重複する区切り線を1本に整理 */
+.gb-report-divider:has(+ * .gb-cleanup-photos),
+.gb-report-divider:has(+ .gb-cleanup-photos),
+.gb-cleanup-photos ~ .gb-report-divider {
+  display: none !important;
+}
+.gb-cleanup-photos {
+  border-top: 1px solid #cbd5e1 !important;
+  padding-top: 12px !important;
+}
+
+/* Before / After を縦積みし、間に明確な区切り線を入れる */
+.gb-cleanup-photos > div:last-child,
+.gb-cleanup-photos [style*="grid-template-columns"] {
   display: flex !important;
   flex-direction: column !important;
   gap: 0 !important;
 }
-.gb-cleanup-photos > div[style*="grid"] > :first-child,
-.gb-cleanup-photos > div[style*="flex"] > :first-child {
+.gb-cleanup-photos > div:last-child > :first-child,
+.gb-cleanup-photos [style*="grid-template-columns"] > :first-child {
+  margin-bottom: 0 !important;
   padding-bottom: 14px !important;
-  margin-bottom: 14px !important;
-  border-bottom: 1px solid #cbd5e1 !important;
+}
+.gb-cleanup-photos > div:last-child > :first-child::after,
+.gb-cleanup-photos [style*="grid-template-columns"] > :first-child::after {
+  content: "";
+  display: block;
+  margin-top: 14px;
+  border-bottom: 1px solid #94a3b8;
+}
+.gb-cleanup-photos > div:last-child > :nth-child(2),
+.gb-cleanup-photos [style*="grid-template-columns"] > :nth-child(2) {
+  margin-top: 14px !important;
 }
 
 .gb-cleanup-table table,
@@ -5079,7 +5102,7 @@ body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
 .gb-cleanup-table td + td {
   margin-top: 14px !important;
   padding-top: 14px !important;
-  border-top: 1px solid #cbd5e1 !important;
+  border-top: 1px solid #94a3b8 !important;
 }
 
 /* Hide duplicate cleanup table when cleanup photos block exists */

@@ -2414,6 +2414,45 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             }
           }
 
+          {
+            const modalRoot = document.getElementById("gb-detail-modal") || document.querySelector(".gb-detail-modal");
+            if (modalRoot) {
+              // 重複している「清掃記録 (Before / After)」見出し・ブロックを整理
+              const headings = [...modalRoot.querySelectorAll("h1,h2,h3,h4,div,p")]
+                .filter((el) => /清掃記録/.test((el.textContent || "").trim()) && el.children.length === 0);
+              if (headings.length > 1) {
+                headings.slice(1).forEach((h) => {
+                  const sec = h.closest("section, .gb-cleanup-section, [class*="cleanup"]") || h.parentElement;
+                  if (sec && sec !== modalRoot) sec.remove();
+                  else h.remove();
+                });
+              }
+
+              // 余分な .gb-report-divider を1本に正規化
+              const dividers = [...modalRoot.querySelectorAll(".gb-report-divider")];
+              dividers.slice(1).forEach((d) => d.remove());
+
+              // 清掃前 / 清掃後カードを縦積みにし、間に区切り線を入れる
+              const beforeCard = [...modalRoot.querySelectorAll("div,section,article")]
+                .find((el) => /清掃前/.test(el.textContent || "") && /清掃前を投稿/.test(el.textContent || "") && !/清掃後/.test(el.textContent || ""));
+              const afterCard = [...modalRoot.querySelectorAll("div,section,article")]
+                .find((el) => /清掃後/.test(el.textContent || "") && /清掃後を投稿/.test(el.textContent || "") && !/清掃前/.test(el.textContent || ""));
+
+              if (beforeCard && afterCard && beforeCard.parentElement) {
+                const wrap = beforeCard.parentElement;
+                wrap.style.display = "flex";
+                wrap.style.flexDirection = "column";
+                wrap.style.gap = "0px";
+                if (!wrap.querySelector(".gb-before-after-divider")) {
+                  const midDivider = document.createElement("hr");
+                  midDivider.className = "gb-report-divider gb-before-after-divider";
+                  beforeCard.insertAdjacentElement("afterend", midDivider);
+                }
+              }
+            }
+          }
+
+
 
 
           const modalEl = document.getElementById("gb-detail-modal");

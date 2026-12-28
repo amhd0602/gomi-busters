@@ -2117,9 +2117,33 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
         backdrop.classList.toggle("is-open", Boolean(detailModalOpen && report));
       }
       function openReportDetail(id) {
-        if (id) selectedId = id;
         detailModalOpen = true;
-        render();
+        if (typeof selectedId !== "undefined" && id) selectedId = id;
+        if (window.ViewerApp && typeof window.ViewerApp.selectAndOpenDetail === "function") {
+          window.ViewerApp.selectAndOpenDetail(id);
+          return;
+        }
+        if (typeof render === "function") {
+          render();
+        }
+        const backdrop = typeof ensureDetailModal === "function"
+          ? ensureDetailModal()
+          : document.getElementById("gb-detail-modal");
+        const list = (window.ViewerApp && typeof window.ViewerApp.getReports === "function")
+          ? window.ViewerApp.getReports()
+          : (typeof reports !== "undefined" ? reports : []);
+        const target = Array.isArray(list) ? (list.find((r) => String(r.id) === String(id)) || list[0] || null) : null;
+        if (typeof renderDetail === "function" && target) {
+          renderDetail(target);
+        }
+        if (typeof syncReportDetailModal === "function") {
+          syncReportDetailModal(target);
+        } else if (backdrop) {
+          const detailEl = document.getElementById("detail");
+          const bodyEl = document.getElementById("gb-detail-body");
+          if (detailEl && bodyEl) bodyEl.innerHTML = detailEl.innerHTML;
+          backdrop.classList.add("is-open");
+        }
       }
       window.openReportDetail = openReportDetail;
       function closeReportDetail() {

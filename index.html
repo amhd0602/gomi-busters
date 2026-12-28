@@ -2332,16 +2332,14 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           if (!idBanner) {
             idBanner = document.createElement("div");
             idBanner.className = "gb-detail-id-banner";
-            idBanner.style.cssText = "padding:0 20px 6px;font-size:13px;font-weight:700;color:#0f172a;";
+            idBanner.style.cssText = "padding:0 0 6px;margin:0;text-align:left;align-self:stretch;width:100%;box-sizing:border-box;font-size:13px;font-weight:700;color:#0f172a;";
           }
           idBanner.textContent = idTextVal ? `ID: ${idTextVal}` : "ID: 未設定";
-          if (modalHeader && modalHeader.parentElement) {
-            modalHeader.insertAdjacentElement("afterend", idBanner);
-          } else {
-            bodyEl.prepend(idBanner);
-          }
-
+          bodyEl.style.textAlign = "left";
+          metaStack.style.textAlign = "left";
+          idBanner.remove();
           bodyEl.prepend(metaStack);
+          bodyEl.prepend(idBanner);
 
           let photoWrap = bodyEl.querySelector(".gb-report-photo-wrap");
           if (!photoWrap) {
@@ -2357,78 +2355,76 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           }
 
 
-          const hasCleanupSection = () =>
-            Boolean(bodyEl.querySelector(".gb-cleanup-table, [data-cleanup], [data-before-photo], [data-after-photo]") ||
-              /清掃記録|清掃前|清掃後/.test(bodyEl.textContent || ""));
+          bodyEl.querySelectorAll(".gb-cleanup-table").forEach((el) => el.remove());
 
-          if (!hasCleanupSection()) {
-            const origCleanup = detailEl
-              ? [...detailEl.querySelectorAll("section, div, table")].find((el) =>
-                  /清掃記録/.test(el.textContent || "") && /清掃前/.test(el.textContent || "") && /清掃後/.test(el.textContent || "")
-                )
-              : null;
+          const origCleanup = detailEl
+            ? [...detailEl.querySelectorAll("section, div, table")].find((el) =>
+                /清掃記録/.test(el.textContent || "") && /清掃前/.test(el.textContent || "") && /清掃後/.test(el.textContent || "")
+              )
+            : null;
 
-            if (origCleanup) {
-              const cloned = origCleanup.cloneNode(true);
-              cloned.classList.add("gb-cleanup-table");
-              bodyEl.appendChild(cloned);
-            } else {
-              const beforeUrl = mergedReport?.before_photo || mergedReport?.cleanup_photos?.before || "";
-              const afterUrl = mergedReport?.after_photo || mergedReport?.cleanup_photos?.after || "";
-              const escAttr = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({
-                "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "\x27": "&#39;"
-              }[c]));
+          if (origCleanup) {
+            const cloned = origCleanup.cloneNode(true);
+            cloned.classList.add("gb-cleanup-table");
+            cloned.style.display = "block";
+            cloned.style.visibility = "visible";
+            bodyEl.appendChild(cloned);
+          } else {
+            const beforeUrl = mergedReport?.before_photo || mergedReport?.cleanup_photos?.before || "";
+            const afterUrl = mergedReport?.after_photo || mergedReport?.cleanup_photos?.after || "";
+            const escAttr = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({
+              "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+            }[c]));
 
-              const wrap = document.createElement("div");
-              wrap.className = "gb-cleanup-table";
-              wrap.style.cssText = "margin-top:14px;";
-              wrap.innerHTML = `
-                <div style="font-weight:700;font-size:14px;margin-bottom:8px;color:#0f172a;">清掃記録（Before / After）</div>
-                <table style="width:100%;border-collapse:separate;border-spacing:10px 0;margin:0 -10px;table-layout:fixed;">
-                  <tbody>
-                    <tr>
-                      <td style="vertical-align:top;border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#fff;">
-                        <div style="font-size:12px;font-weight:700;margin-bottom:8px;">清掃前</div>
-                        ${beforeUrl
-                          ? `<img src="${escAttr(beforeUrl)}" alt="清掃前" style="width:100%;height:140px;object-fit:cover;border-radius:8px;display:block;" />`
-                          : `<div style="height:140px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;background:#f8fafc;border-radius:8px;">未登録</div>`}
-                        <label style="display:block;margin-top:8px;font-size:12px;cursor:pointer;">
-                          <span>清掃前を投稿</span>
-                          <input type="file" accept="image/*" data-gb-cleanup-input="before" style="display:none;" />
-                        </label>
-                      </td>
-                      <td style="vertical-align:top;border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#fff;">
-                        <div style="font-size:12px;font-weight:700;margin-bottom:8px;">清掃後</div>
-                        ${afterUrl
-                          ? `<img src="${escAttr(afterUrl)}" alt="清掃後" style="width:100%;height:140px;object-fit:cover;border-radius:8px;display:block;" />`
-                          : `<div style="height:140px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;background:#f8fafc;border-radius:8px;">未登録</div>`}
-                        <label style="display:block;margin-top:8px;font-size:12px;cursor:pointer;">
-                          <span>清掃後を投稿</span>
-                          <input type="file" accept="image/*" data-gb-cleanup-input="after" style="display:none;" />
-                        </label>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              `;
+            const wrap = document.createElement("div");
+            wrap.className = "gb-cleanup-table";
+            wrap.style.cssText = "margin-top:14px;display:block;visibility:visible;";
+            wrap.innerHTML = `
+              <div style="font-weight:700;font-size:14px;margin-bottom:8px;color:#0f172a;">清掃記録（Before / After）</div>
+              <table style="width:100%;border-collapse:separate;border-spacing:10px 0;margin:0 -10px;table-layout:fixed;">
+                <tbody>
+                  <tr>
+                    <td style="vertical-align:top;border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#fff;">
+                      <div style="font-size:12px;font-weight:700;margin-bottom:8px;">清掃前</div>
+                      ${beforeUrl
+                        ? `<img src="${escAttr(beforeUrl)}" alt="清掃前" style="width:100%;height:140px;object-fit:cover;border-radius:8px;display:block;" />`
+                        : `<div style="height:140px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;background:#f8fafc;border-radius:8px;">未登録</div>`}
+                      <label style="display:block;margin-top:8px;font-size:12px;cursor:pointer;">
+                        <span>清掃前を投稿</span>
+                        <input type="file" accept="image/*" data-gb-cleanup-input="before" style="display:none;" />
+                      </label>
+                    </td>
+                    <td style="vertical-align:top;border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#fff;">
+                      <div style="font-size:12px;font-weight:700;margin-bottom:8px;">清掃後</div>
+                      ${afterUrl
+                        ? `<img src="${escAttr(afterUrl)}" alt="清掃後" style="width:100%;height:140px;object-fit:cover;border-radius:8px;display:block;" />`
+                        : `<div style="height:140px;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;background:#f8fafc;border-radius:8px;">未登録</div>`}
+                      <label style="display:block;margin-top:8px;font-size:12px;cursor:pointer;">
+                        <span>清掃後を投稿</span>
+                        <input type="file" accept="image/*" data-gb-cleanup-input="after" style="display:none;" />
+                      </label>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            `;
 
-              wrap.querySelectorAll("input[type=\"file\"][data-gb-cleanup-input]").forEach((inp) => {
-                inp.addEventListener("change", () => {
-                  const kind = inp.dataset.gbCleanupInput;
-                  const file = inp.files && inp.files[0];
-                  if (!file || !detailEl) return;
-                  const origInput = detailEl.querySelector(`input[type="file"][data-slot="${kind}"], input[type="file"][name*="${kind}"], input[type="file"]`);
-                  if (origInput) {
-                    const dt = new DataTransfer();
-                    dt.items.add(file);
-                    origInput.files = dt.files;
-                    origInput.dispatchEvent(new Event("change", { bubbles: true }));
-                  }
-                });
+            wrap.querySelectorAll("input[type=\"file\"][data-gb-cleanup-input]").forEach((inp) => {
+              inp.addEventListener("change", () => {
+                const kind = inp.dataset.gbCleanupInput;
+                const file = inp.files && inp.files[0];
+                if (!file || !detailEl) return;
+                const origInput = detailEl.querySelector(`input[type="file"][data-slot="${kind}"], input[type="file"][name*="${kind}"], input[type="file"]`);
+                if (origInput) {
+                  const dt = new DataTransfer();
+                  dt.items.add(file);
+                  origInput.files = dt.files;
+                  origInput.dispatchEvent(new Event("change", { bubbles: true }));
+                }
               });
+            });
 
-              bodyEl.appendChild(wrap);
-            }
+            bodyEl.appendChild(wrap);
           }
 
           bodyEl.querySelectorAll("button[data-status]").forEach((btn) => {

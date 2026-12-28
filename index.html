@@ -1613,12 +1613,12 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             <h2>${r.id}：${catDisplay(r)}</h2>
             <span class="badge" data-status="${r.status}">${STATUS_LABELS[r.status] || r.status}</span>
           </div>
-          <div class="sub">${r.place}（エリア ${r.area_code}）</div>
+          <div class="sub" style="color:#475569;font-size:12px;">${r.place || "座標未設定"} <span style="opacity:0.75;">· ${r.area_code || "-"}</span></div>
           <div class="meta">
             <div><span>撮影状態</span><strong>${captureLabel(r.capture_source)}</strong></div>
             <div><span>撮影日時</span><strong>${r.captured_at}</strong></div>
             <div><span>規模</span><strong>${r.scale_tier || "-"}</strong></div>
-            <div><span>座標 / 精度</span><strong>${r.coords.lat}, ${r.coords.lng} (±${r.coords.accuracy_m ?? "-"}m)</strong></div>
+            <div><span>座標 / 精度</span><strong>${(Number.isFinite(Number(r.coords?.lat ?? r.lat)) && Number.isFinite(Number(r.coords?.lng ?? r.lng))) ? `${Number(r.coords?.lat ?? r.lat).toFixed(6)}, ${Number(r.coords?.lng ?? r.lng).toFixed(6)} (±${r.coords?.accuracy_m ?? r.accuracy_m ?? "-"}m)` : "不明"}</strong></div>
           </div>
           <label class="sub">対応ステータスを更新</label>
           <div class="row">
@@ -1655,7 +1655,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             lng: lngNum,
             accuracy_m: src.coords?.accuracy_m ?? src.accuracy_m ?? null
           },
-          area_code: obj.area_code || "01103",
+          area_code: src.area_code || "01103",
           status: "pending",
           mapPos: { x: 50, y: 50 }
         };

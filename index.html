@@ -2305,17 +2305,48 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           const metaStack = document.createElement("div");
           metaStack.className = "gb-meta-stack";
           metaStack.style.cssText = "margin:6px 0 10px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:#334155;";
+          const pickField = (obj, keys) => {
+            if (!obj || typeof obj !== "object") return "";
+            for (const k of keys) {
+              const v = obj[k];
+              if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim();
+            }
+            return "";
+          };
+
+          const rawKind =
+            pickField(mergedReport, ["trash_type", "garbage_type", "waste_type", "kind", "category", "type", "genre"]) ||
+            pickField(report, ["trash_type", "garbage_type", "waste_type", "kind", "category", "type", "genre"]) ||
+            "";
+          const rawScale =
+            pickField(mergedReport, ["scale", "size", "volume", "amount", "quantity", "trash_size"]) ||
+            pickField(report, ["scale", "size", "volume", "amount", "quantity", "trash_size"]) ||
+            "";
+          const rawState =
+            pickField(mergedReport, ["sync_status", "post_status", "upload_status", "pending_status", "status", "state"]) ||
+            (mergedReport?.pending === true || report?.pending === true ? "pending" : "") ||
+            "";
+
+          const kindDisp = rawKind || "未設定";
+          const scaleDisp = rawScale || "未設定";
+          const stateDisp = rawState || "未設定";
+
+          const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+          }[c]));
+
           metaStack.innerHTML = `
-            <div class="gb-author-row"><strong>投稿者:</strong> <span class="gb-author-text" data-gb-author="${String(authorDisp).replace(/"/g, "&quot;")}">${authorDisp}</span></div>
-            <div class="gb-posted-at-row"><strong>投稿日時:</strong> <span class="gb-posted-at-text">${formatDisp(rawDt)}</span></div>
-            <div class="gb-coord-row"><strong>投稿地点:</strong> <span class="gb-coord-text">${coordLabel}</span></div>
+            <div class="gb-author-row"><strong>投稿者:</strong> <span class="gb-author-text" data-gb-author="${escHtml(authorDisp)}">${escHtml(authorDisp)}</span></div>
+            <div class="gb-posted-at-row"><strong>投稿日時:</strong> <span class="gb-posted-at-text">${escHtml(formatDisp(rawDt))}</span></div>
+            <div class="gb-coord-row"><strong>投稿地点:</strong> <span class="gb-coord-text">${escHtml(coordLabel)}</span></div>
+            <div class="gb-kind-row"><strong>ごみ種別:</strong> <span class="gb-kind-text" data-gb-kind="${escHtml(rawKind)}">${escHtml(kindDisp)}</span></div>
+            <div class="gb-scale-row"><strong>規模（量）:</strong> <span class="gb-scale-text" data-gb-scale="${escHtml(rawScale)}">${escHtml(scaleDisp)}</span></div>
+            <div class="gb-state-row"><strong>投稿状況:</strong> <span class="gb-state-text" data-gb-state="${escHtml(rawState)}">${escHtml(stateDisp)}</span></div>
           `;
 
           const modalEl = document.getElementById("gb-detail-modal");
-          const modalHeader = modalEl?.querySelector(".gb-detail-header, header, .modal-header") || bodyEl.previousElementSibling;
           const idTextVal = String(mergedReport.id || "").trim();
 
-          // 本文内の重複 ID 行を除去しつつ、報告詳細のすぐ下に ID を配置
           bodyEl.querySelectorAll(".gb-detail-id-row").forEach((el) => el.remove());
           const idCandidates = [...bodyEl.querySelectorAll("strong, div, p, span")].filter((el) => {
             if (el.closest(".gb-meta-stack, .gb-report-photo-wrap")) return false;
@@ -2332,13 +2363,16 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           if (!idBanner) {
             idBanner = document.createElement("div");
             idBanner.className = "gb-detail-id-banner";
-            idBanner.style.cssText = "padding:0 0 6px;margin:0;text-align:left;align-self:stretch;width:100%;box-sizing:border-box;font-size:13px;font-weight:700;color:#0f172a;";
           }
+          idBanner.style.cssText = "padding:0 0 6px;margin:0;text-align:left;align-self:stretch;width:100%;box-sizing:border-box;font-size:13px;font-weight:700;color:#0f172a;";
           idBanner.textContent = idTextVal ? `ID: ${idTextVal}` : "ID: 未設定";
+
           bodyEl.style.textAlign = "left";
           metaStack.style.textAlign = "left";
           idBanner.remove();
           bodyEl.prepend(metaStack);
+          bodyEl.prepend(idBanner);
+
           bodyEl.prepend(idBanner);
 
           let photoWrap = bodyEl.querySelector(".gb-report-photo-wrap");

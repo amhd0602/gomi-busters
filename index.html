@@ -2342,6 +2342,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
               : "") ||
             ((typeof mergedReport !== "undefined" && mergedReport?.resolved === true) || (typeof report !== "undefined" && report?.resolved === true) ? "resolved" : "");
           const STATUS_LABEL_MAP = { pending: "確認中", open: "未対応", review: "確認中", in_progress: "対応中", resolved: "対応済み", closed: "完了" };
+          const STATE_LABEL_MAP = { pending: "確認中", open: "未対応", review: "確認中", in_progress: "対応中", resolved: "対応済み", closed: "完了", draft: "下書き", published: "公開済み", submitted: "投稿済み" };
           const statusDisp = rawStatus ? (STATUS_LABEL_MAP[String(rawStatus).toLowerCase()] || rawStatus) : "未設定";
           metaStack.innerHTML = `
             <div class="gb-author-row"><strong>投稿者:</strong> <span class="gb-author-text" data-gb-author="${escHtml(authorDisp)}">${escHtml(authorDisp)}</span></div>
@@ -2356,6 +2357,28 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             <div class="gb-status-row"><strong>状況:</strong> <span class="gb-status-text" data-gb-status="${escHtml(rawStatus)}">${escHtml(statusDisp)}</span></div>
             <div class="gb-state-row"><strong>投稿状況:</strong> <span class="gb-state-text" data-gb-state="${escHtml(rawState)}">${escHtml(stateDisp)}</span></div>
           `;
+
+          const stateRow = metaStack.querySelector(".gb-state-row");
+          const statusRow = metaStack.querySelector(".gb-status-row");
+          if (stateRow) {
+            const stateEl = stateRow.querySelector(".gb-state-text") || stateRow;
+            const rawState = (stateEl.dataset?.gbState || stateEl.textContent || "").replace(/^投稿状況:\s*/, "").trim();
+            const stateDisp = rawState ? (STATE_LABEL_MAP[String(rawState).toLowerCase()] || rawState) : "";
+            if (stateDisp) {
+              stateRow.innerHTML = `<strong>投稿状況:</strong> <span class="gb-state-text" data-gb-state="${escHtml(rawState)}">${escHtml(stateDisp)}</span>`;
+            }
+          }
+          if (stateRow && statusRow) {
+            const norm = (el) => (el.textContent || "").replace(/^(投稿状況|状況):\s*/, "").trim().toLowerCase();
+            const stateVal = norm(stateRow);
+            const statusVal = norm(statusRow);
+            if (stateVal && statusVal && stateVal === statusVal) {
+              const labelText = (statusRow.textContent || "").replace(/^状況:\s*/, "").trim();
+              stateRow.innerHTML = `<strong>投稿状況:</strong> <span class="gb-state-text">${escHtml(labelText)}</span>`;
+              statusRow.remove();
+            }
+          }
+
 
           const modalEl = document.getElementById("gb-detail-modal");
           const idTextVal = String(mergedReport.id || "").trim();

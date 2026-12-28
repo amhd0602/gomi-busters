@@ -843,7 +843,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           <input id="cat-other" type="text" placeholder="例：粗大ごみ、金属片、バッテリーなど" maxlength="60" />
         </div>
 
-        <label for="scale">規模（回収に必要な人数の目安）</label>
+        <label for="scale">規模（清掃に必要な人数の目安）</label>
         <select id="scale">
           <option value="solo">小規模（1人）</option>
           <option value="medium">中規模（2〜3人）</option>
@@ -2344,7 +2344,8 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                 : "（座標: 未設定）"
             }</span></div>
             <div class="gb-kind-row"><strong>ごみ種別:</strong> <span class="gb-kind-text" data-gb-kind="${escHtml(rawKind)}">${escHtml(kindDisp)}</span></div>
-            <div class="gb-scale-row"><strong>規模（回収に必要な人数の目安）:</strong> <span class="gb-scale-text" data-gb-scale="${escHtml(rawScale)}">${escHtml(scaleDisp)}</span></div>
+            <div class="gb-scale-row"><strong>規模（清掃に必要な人数の目安）:</strong> <span class="gb-scale-text" data-gb-scale="${escHtml(rawScale)}">${escHtml(scaleDisp)}</span></div>
+            <div class="gb-status-row"><strong>状況:</strong> <span class="gb-status-text" data-gb-status="${escHtml(rawStatus)}">${escHtml(statusDisp)}</span></div>
             <div class="gb-state-row"><strong>投稿状況:</strong> <span class="gb-state-text" data-gb-state="${escHtml(rawState)}">${escHtml(stateDisp)}</span></div>
           `;
 

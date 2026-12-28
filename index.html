@@ -5039,26 +5039,45 @@ body.gb-mode-confirm .gb-detail-modal .gb-state-row .gb-state-text,
 }
 
 
+
 /* CSS-only cleanup layout (no DOM mutation) */
-#gb-detail-modal [class*="cleanup"] ~ [class*="cleanup"],
-.gb-detail-modal [class*="cleanup"] ~ [class*="cleanup"] {
+.gb-cleanup-photos ~ .gb-cleanup-photos,
+.gb-cleanup-photos ~ .gb-cleanup-table,
+.gb-cleanup-table ~ .gb-cleanup-photos,
+.gb-cleanup-table ~ .gb-cleanup-table {
   display: none !important;
 }
-#gb-detail-modal .gb-before-after-grid,
-.gb-detail-modal .gb-before-after-grid,
-#gb-detail-modal [class*="before-after"],
-.gb-detail-modal [class*="before-after"] {
+
+.gb-cleanup-photos > div[style*="grid"],
+.gb-cleanup-photos > div[style*="flex"] {
   display: flex !important;
   flex-direction: column !important;
   gap: 0 !important;
 }
-#gb-detail-modal [class*="before-after"] > :first-child,
-.gb-detail-modal [class*="before-after"] > :first-child {
-  padding-bottom: 14px;
-  border-bottom: 1px solid #cbd5e1;
-  margin-bottom: 14px;
+.gb-cleanup-photos > div[style*="grid"] > :first-child,
+.gb-cleanup-photos > div[style*="flex"] > :first-child {
+  padding-bottom: 14px !important;
+  margin-bottom: 14px !important;
+  border-bottom: 1px solid #cbd5e1 !important;
 }
 
+.gb-cleanup-table table,
+.gb-cleanup-table tbody,
+.gb-cleanup-table tr,
+.gb-cleanup-table td {
+  display: block !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+.gb-cleanup-table table {
+  border-spacing: 0 !important;
+  margin: 0 !important;
+}
+.gb-cleanup-table td + td {
+  margin-top: 14px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid #cbd5e1 !important;
+}
 </style>
 <div id="gb-auth-backdrop" class="gb-auth-backdrop" hidden>
   <div class="gb-auth-modal" role="dialog" aria-modal="true" aria-labelledby="gb-auth-title">

@@ -863,7 +863,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           </div>
           <div class="meter-track"><div class="meter-fill" id="meter-fill"></div></div>
         </div>
-        <p class="msg" id="geo-msg">撮影時GPS・端末現在地・01103 を照合中...</p>
+        <p class="msg" id="geo-msg">撮影時GPS・端末現在地・座標を照合中...</p>
         <div class="row">
           <button class="btn sec" type="button" onclick="go(1)">戻る</button>
           <button class="btn sec" type="button" onclick="runGeoAnalysis()">再分析</button>
@@ -960,7 +960,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
         <button class="btn" type="button" onclick="ViewerGpsGate.request(true)">現在地を取得して地図を表示</button>
       </div>
         <div class="map-mock" id="viewer-map">
-          <div class="map-label">札幌市 01103 プレビューマップ（ピン選択で詳細表示）</div>
+          <div class="map-label">札幌市東区プレビューマップ（ピン選択で詳細表示）</div>
         </div>
         <div class="list" id="list"></div>
       </section>
@@ -1240,13 +1240,13 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
     function runGeoAnalysis() {
       if (geoTimer) clearInterval(geoTimer);
       setMeter(15, "撮影メタデータ読込中...");
-      document.getElementById("geo-msg").textContent = "撮影時GPS・端末現在地・01103 を照合中...";
+      document.getElementById("geo-msg").textContent = "撮影時GPS・端末現在地・座標を照合中...";
       let step = 1;
       geoTimer = setInterval(() => {
         step += 1;
         if (step === 2) setMeter(45, "端末現在地を取得中...");
         if (step === 3) {
-          setMeter(75, "エリアコード 01103 と照合中...");
+          setMeter(75, "座標エリアと照合中...");
           readGeo(() => {});
         }
         if (step >= 4) {
@@ -1262,11 +1262,11 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
       const c = getActiveCoords();
       const accText = c.accuracy_m != null ? ` (±${c.accuracy_m}m)` : "";
       document.getElementById("geo-msg").textContent = liveCoords
-        ? `端末GPS取得: ${c.lat}, ${c.lng}${accText} / 01103 照合済`
-        : `端末GPS未取得のため候補座標 (${c.lat}, ${c.lng}) を表示中 / 01103`;
+        ? `端末GPS取得: ${c.lat}, ${c.lng}${accText}  / 座標照合済`
+        : `端末GPS未取得のため候補座標 (${c.lat}, ${c.lng}) を表示中  / 座標照合`;
       document.getElementById("confirm-geo").textContent =
         `緯度: ${c.lat} / 経度: ${c.lng}${accText} / 補助: ///sapporo.east.park`;
-      document.getElementById("meta-geo-src").textContent = liveCoords ? "端末GPS" : "候補座標 (01103)";
+      document.getElementById("meta-geo-src").textContent = liveCoords ? "端末GPS" : "候補座標";
       document.getElementById("meta-cap-src").textContent = captureSource ?? "none";
       document.getElementById("meta-cat-scale").textContent = `${getCategorySummary()} / ${document.getElementById("scale").value}`;
       document.getElementById("meta-fallback").textContent = String(usedFallbackFacing);

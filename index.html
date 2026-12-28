@@ -2166,8 +2166,55 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             bodyEl.innerHTML = `<div style="font-size:13px;color:#64748b;">報告データを取得できませんでした。</div>`;
           }
 
-          const latVal = Number(report?.lat ?? report?.coords?.[0]);
-          const lngVal = Number(report?.lng ?? report?.coords?.[1]);
+
+          const targetId = String(report?.id || document.getElementById("gb-detail-modal")?.dataset?.reportId || "R-MY4FSTKA").trim();
+          const findReportFromStorage = (id) => {
+            const sources = [];
+            try {
+              for (const k of Object.keys(localStorage)) {
+                if (!/gomi|gb|report|marker|pin|data/i.test(k)) continue;
+                const raw = localStorage.getItem(k);
+                if (!raw || (raw[0] !== "{" && raw[0] !== "[")) continue;
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) sources.push(...parsed);
+                else if (parsed && Array.isArray(parsed.reports)) sources.push(...parsed.reports);
+                else if (parsed && Array.isArray(parsed.items)) sources.push(...parsed.items);
+                else if (parsed && typeof parsed === "object") sources.push(...Object.values(parsed));
+              }
+            } catch (_) {}
+            const hit = sources.find((item) => item && typeof item === "object" && String(item.id || item.report_id || item.code || "") === id);
+            return hit || null;
+          };
+
+          const storedReport = targetId ? findReportFromStorage(targetId) : null;
+          const mergedReport = Object.assign({}, storedReport || {}, report || {});
+          if (!mergedReport.id && targetId) mergedReport.id = targetId;
+
+          const pickPhoto = (obj) => {
+            if (!obj || typeof obj !== "object") return "";
+            const candidates = [
+              obj.photo, obj.photo_url, obj.photoUrl, obj.image, obj.image_url, obj.imageUrl,
+              obj.thumbnail, obj.thumb, obj.url, obj.src,
+              Array.isArray(obj.photos) ? obj.photos[0] : "",
+              Array.isArray(obj.images) ? obj.images[0] : "",
+              obj.cleanup_photos?.before, obj.before_photo
+            ];
+            for (const c of candidates) {
+              if (typeof c === "string" && c.trim()) return c.trim();
+              if (c && typeof c === "object" && typeof c.url === "string" && c.url.trim()) return c.url.trim();
+            }
+            const domImg =
+              detailEl.querySelector("img[src]") ||
+              document.querySelector(`[data-report-id="${CSS.escape(mergedReport.id)}"] img[src]`) ||
+              document.querySelector(".leaflet-popup-content img[src]");
+            return domImg ? (domImg.currentSrc || domImg.getAttribute("src") || "") : "";
+          };
+
+          const resolvedPhoto = pickPhoto(mergedReport);
+          const latRaw = mergedReport?.lat ?? mergedReport?.latitude ?? mergedReport?.coords?.[0] ?? mergedReport?.location?.lat;
+          const lngRaw = mergedReport?.lng ?? mergedReport?.lon ?? mergedReport?.longitude ?? mergedReport?.coords?.[1] ?? mergedReport?.location?.lng;
+          const latVal = Number(latRaw);
+          const lngVal = Number(lngRaw);
           const hasCoords = Number.isFinite(latVal) && Number.isFinite(lngVal);
           const coordLabel = hasCoords ? `投稿地点（${latVal.toFixed(6)}, ${lngVal.toFixed(6)}）` : "投稿地点（緯度, 経度）";
 
@@ -2179,7 +2226,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             }
           });
 
-          const rawDt = report?.posted_at || report?.created_at || report?.datetime || report?.date || "";
+          const rawDt = mergedReport?.posted_at || mergedReport?.created_at || mergedReport?.timestamp || mergedReport?.datetime || mergedReport?.date || "";
           const toLocalInput = (v) => {
             if (!v) return "";
             const d = new Date(v);
@@ -2200,6 +2247,19 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             dtRow.style.cssText = "margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:#334155;";
             dtRow.innerHTML = `<span><strong>投稿日時:</strong> <span class="gb-posted-at-text"></span></span><input type="datetime-local" class="gb-posted-at-input" style="font-size:12px;padding:2px 6px;border:1px solid #cbd5e1;border-radius:6px;" />`;
             bodyEl.prepend(dtRow);
+          }
+
+          let photoWrap = bodyEl.querySelector(".gb-report-photo-wrap");
+          if (!photoWrap) {
+            photoWrap = document.createElement("div");
+            photoWrap.className = "gb-report-photo-wrap";
+            photoWrap.style.cssText = "margin:8px 0 10px;";
+            dtRow.insertAdjacentElement("afterend", photoWrap);
+          }
+          if (resolvedPhoto) {
+            photoWrap.innerHTML = `<img src="${resolvedPhoto.replace(/"/g, "&quot;")}" alt="${(mergedReport.id || "報告") + "の画像"}" style="width:100%;max-height:240px;object-fit:cover;border-radius:8px;display:block;" />`;
+          } else {
+            photoWrap.innerHTML = `<div style="font-size:12px;color:#64748b;padding:8px;border:1px dashed #cbd5e1;border-radius:8px;">画像データなし</div>`;
           }
           const dtText = dtRow.querySelector(".gb-posted-at-text");
           const dtInput = dtRow.querySelector(".gb-posted-at-input");

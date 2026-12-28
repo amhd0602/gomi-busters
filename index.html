@@ -2335,6 +2335,13 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
             "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
           }[c]));
 
+          const rawStatus =
+            (typeof pickField === "function"
+              ? (pickField(mergedReport, ["status", "state", "cleanup_status", "resolve_status"]) ||
+                 pickField(report, ["status", "state", "cleanup_status", "resolve_status"]))
+              : "") ||
+            ((typeof mergedReport !== "undefined" && mergedReport?.resolved === true) || (typeof report !== "undefined" && report?.resolved === true) ? "resolved" : "");
+          const statusDisp = rawStatus || "未設定";
           metaStack.innerHTML = `
             <div class="gb-author-row"><strong>投稿者:</strong> <span class="gb-author-text" data-gb-author="${escHtml(authorDisp)}">${escHtml(authorDisp)}</span></div>
             <div class="gb-posted-at-row"><strong>投稿日時:</strong> <span class="gb-posted-at-text">${escHtml(formatDisp(rawDt))}</span></div>

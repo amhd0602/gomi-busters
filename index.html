@@ -5616,7 +5616,9 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
     const trigger = findMapCameraTrigger(card);
     if (trigger) {
       if (reportId && trigger.dataset) trigger.dataset.gbBeforeReportId = reportId;
+      if (trigger.tagName === "INPUT") trigger.value = "";
       trigger.click();
+      return;
     }
     const cardInput = card && card.querySelector('input[type="file"][data-cleanup-kind="before"]');
     if (cardInput) { cardInput.value = ""; cardInput.click(); }

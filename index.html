@@ -5601,7 +5601,7 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
 
   document.addEventListener("click", function(e) {
     const btn = e.target && e.target.closest && e.target.closest(".gb-before-shoot-btn");
-    if (!btn) return;
+    if (!btn || btn.classList.contains("gb-before-send-label") || btn.classList.contains("gb-after-send-label")) return;
     const card = btn.closest('div[style*="border:1px solid #cbd5e1"]');
     const reportId = card?.querySelector('input[type="file"][data-cleanup-kind="before"]')?.dataset.reportId || "";
 

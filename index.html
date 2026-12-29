@@ -5934,5 +5934,56 @@ document.addEventListener("click", (e) => {
 })();
 </script>
 
+
+<script id="gb-shoot-camera-fallback">
+/* gb-shoot-camera-fallback */
+(function() {
+  function ensureInput(card, kind, reportId) {
+    const scoped = card && card.querySelector('input[type="file"][data-cleanup-kind="' + kind + '"]');
+    if (scoped) return scoped;
+
+    const selector = reportId
+      ? 'input[type="file"][data-cleanup-kind="' + kind + '"][data-report-id="' + CSS.escape(reportId) + '"]'
+      : 'input[type="file"][data-cleanup-kind="' + kind + '"]';
+    const existing = document.querySelector(selector);
+    if (existing) return existing;
+
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.setAttribute("capture", "environment");
+    input.dataset.cleanupKind = kind;
+    if (reportId) input.dataset.reportId = reportId;
+    input.style.display = "none";
+    document.body.appendChild(input);
+    return input;
+  }
+
+  document.addEventListener("click", function(e) {
+    const btn = e.target && e.target.closest && e.target.closest(".gb-before-shoot-btn, .gb-after-shoot-btn");
+    if (!btn || btn.tagName === "LABEL") return;
+    if (btn.getAttribute("aria-disabled") === "true") return;
+
+    const isAfter = btn.classList.contains("gb-after-shoot-btn") || Boolean(btn.closest(".gb-after-status-wrap"));
+    const kind = isAfter ? "after" : "before";
+    const card = btn.closest('div[style*="border:1px solid #cbd5e1"]');
+    const reportId =
+      card?.querySelector('input[type="file"][data-cleanup-kind="' + kind + '"]')?.dataset.reportId ||
+      card?.querySelector('input[type="file"][data-report-id]')?.dataset.reportId ||
+      "";
+
+    const input = ensureInput(card, kind, reportId);
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      input.value = "";
+      input.click();
+    } catch (err) {
+      console.error("Camera input click failed:", err);
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>

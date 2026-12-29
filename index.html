@@ -5945,6 +5945,14 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
   margin-top: 8px !important;
 }
 </style>
+<style id="gb-before-summary-override">
+#gb-detail-modal #gb-detail-body [data-before-submitted] .gb-before-saved-summary,
+.gb-before-saved-summary {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+</style>
 <script id="gb-cleanup-label-to-btn-js">
 (function() {
   function upgradeCleanupLabels(root) {

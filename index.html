@@ -1842,6 +1842,30 @@ ${(() => {
                 };
               }
             }
+          } else if (kind === "after") {
+            const ac = info.after_cleanup || info;
+            target.after_submitted = true;
+            target.after_status = ac || {};
+            target.cleanup_status_after = ac || {};
+            if (ac && typeof ac === "object") {
+              target.after_cleanup = {
+                ...(target.after_cleanup || {}),
+                ...ac,
+                submitted_at: ac.submitted_at || info.submitted_at || target.after_cleanup?.submitted_at || "",
+              };
+              if (ac.image_url) {
+                target.after_photo = ac.image_url;
+                target.cleanup_photos = {
+                  before: target.before_photo || target.cleanup_photos?.before || null,
+                  after: ac.image_url,
+                };
+              }
+            }
+            if (info.status || ac?.status) {
+              target.status = info.status || ac.status;
+            } else if (ac?.action === "done" || ac?.action === "complete" || ac?.action === "resolved") {
+              target.status = "resolved";
+            }
           }
           selectedId = target.id;
           save();

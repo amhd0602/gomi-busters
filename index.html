@@ -2769,6 +2769,11 @@ ${(() => {
         if (typeof selectedId !== "undefined" && id) selectedId = id;
         if (window.ViewerApp && typeof window.ViewerApp.selectAndOpenDetail === "function") {
           window.ViewerApp.selectAndOpenDetail(id);
+          if (typeof syncReportDetailModal === "function") {
+            const list = typeof window.ViewerApp.getReports === "function" ? window.ViewerApp.getReports() : (typeof reports !== "undefined" ? reports : []);
+            const target = Array.isArray(list) ? (list.find((r) => String(r.id) === String(id)) || null) : null;
+            if (target) syncReportDetailModal(target);
+          }
           return;
         }
         if (typeof render === "function") {

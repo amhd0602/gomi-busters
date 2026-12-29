@@ -5618,6 +5618,8 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
       if (reportId && trigger.dataset) trigger.dataset.gbBeforeReportId = reportId;
       trigger.click();
     }
+    const cardInput = card && card.querySelector('input[type="file"][data-cleanup-kind="before"]');
+    if (cardInput) { cardInput.value = ""; cardInput.click(); }
   });
 
   // マップ側で撮影完了した画像を「清掃前」にも反映できるよう連携（重複発火防止）

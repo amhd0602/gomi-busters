@@ -5886,16 +5886,30 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
   document.addEventListener("click", function(e) {
     const btn = e.target && e.target.closest && e.target.closest(".gb-after-shoot-btn");
     if (!btn) return;
-    e.preventDefault();
-    e.stopPropagation();
     const card = btn.closest('div[style*="border:1px solid #cbd5e1"]') || btn.closest('[data-report-id]') || document;
+    const reportId =
+      btn.dataset.reportId ||
+      btn.getAttribute("data-report-id") ||
+      card.querySelector('input[type="file"][data-cleanup-kind="after"]')?.dataset.reportId ||
+      card.querySelector('[data-report-id]')?.dataset.reportId ||
+      "";
+    const mapCaptureInput = document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])');
+    if (mapCaptureInput) {
+      e.preventDefault();
+      if (reportId) mapCaptureInput.dataset.gbAfterReportId = reportId;
+      mapCaptureInput.value = "";
+      mapCaptureInput.click();
+      return;
+    }
     const afterInput =
       card.querySelector('input[type="file"][data-cleanup-kind="after"]') ||
       document.querySelector('input[type="file"][data-cleanup-kind="after"]');
-    if (!afterInput) return;
-    afterInput.value = "";
-    afterInput.click();
-  }, true);
+    if (afterInput) {
+      e.preventDefault();
+      afterInput.value = "";
+      afterInput.click();
+    }
+  });
 
   // マップ側で撮影完了した画像を「清掃前」にも反映できるよう連携（重複発火防止）
   window.addEventListener("gb:capture-ready", async function(e) {

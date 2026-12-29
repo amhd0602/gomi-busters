@@ -2224,9 +2224,9 @@ ${(() => {
         const detailEl = document.getElementById("detail");
         const bodyEl = document.getElementById("gb-detail-body");
         if (detailEl && bodyEl) {
-          const html = (detailEl.innerHTML || "").trim();
-          if (html) {
-            bodyEl.innerHTML = html;
+          if (report && typeof renderDetail === "function") {
+            renderDetail(report);
+            bodyEl.innerHTML = detailEl.innerHTML || "";
           } else if (report) {
             const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
             const beforeSrc = report.before_photo || report.cleanup_photos?.before || "";

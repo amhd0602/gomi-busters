@@ -1867,8 +1867,10 @@ ${(() => {
               const afterPhoto = (r.after_cleanup && r.after_cleanup.image_url) || r.after_photo || prev.after_photo || r.cleanup_photos?.after || null;
               const beforeSubmitted = Boolean(
                 r.before_submitted ||
+                prev.before_submitted ||
                 bc ||
-                (r.cleanup_submitted && r.cleanup_submitted.before)
+                (r.cleanup_submitted && r.cleanup_submitted.before) ||
+                (prev.cleanup_submitted && prev.cleanup_submitted.before)
               );
               return {
                 ...prev,
@@ -2763,6 +2765,37 @@ ${(() => {
           });
         }
         backdrop.classList.toggle("is-open", Boolean(detailModalOpen && report));
+        try {
+          if (bodyEl && report) {
+            const bc = report.before_cleanup || null;
+            const photoUrl = bc?.image_url || report.before_photo || report.cleanup_photos?.before || "";
+            const hasAnyBefore = Boolean(report.before_submitted || bc || photoUrl);
+            const cards = bodyEl.querySelectorAll("[data-before-submitted]");
+            const beforeCard = cards[0] || null;
+            if (hasAnyBefore && beforeCard && !beforeCard.querySelector(".gb-before-saved-summary")) {
+              const actionMap = { start: "着手", cancel: "見送り", other: "その他" };
+              const rawAction = bc?.action || report.before_status?.label || report.before_status?.action || "";
+              const actionText = actionMap[rawAction] || rawAction || (report.before_submitted ? "送信済み" : "");
+              const sum = document.createElement("div");
+              sum.className = "gb-before-saved-summary";
+              sum.style.cssText = "font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;";
+              sum.textContent = `対応区分: ${actionText}`;
+              const titleEl = beforeCard.firstElementChild;
+              if (titleEl && titleEl.nextSibling) {
+                beforeCard.insertBefore(sum, titleEl.nextSibling);
+              } else {
+                beforeCard.appendChild(sum);
+              }
+            }
+            if (photoUrl && beforeCard && !beforeCard.querySelector("img")) {
+              const img = document.createElement("img");
+              img.src = photoUrl;
+              img.alt = "清掃前";
+              img.style.cssText = "width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;";
+              beforeCard.appendChild(img);
+            }
+          }
+        } catch (_) {}
       }
       function openReportDetail(id) {
         detailModalOpen = true;

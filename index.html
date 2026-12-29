@@ -2774,12 +2774,32 @@ ${(() => {
             const beforeCard = cards[0] || null;
             if (hasAnyBefore && beforeCard && !beforeCard.querySelector(".gb-before-saved-summary")) {
               const actionMap = { start: "着手", cancel: "見送り", other: "その他" };
-              const rawAction = bc?.action || report.before_status?.label || report.before_status?.action || "";
+              const st = report.before_status || {};
+              const rawAction = bc?.action || st.label || st.action || "";
               const actionText = actionMap[rawAction] || rawAction || (report.before_submitted ? "送信済み" : "");
+              const extraParts = [];
+              const reason = bc?.cancel_reason || st.cancel_reason || "";
+              const detail = bc?.other_detail || st.other_detail || "";
+              if (reason) extraParts.push(`理由: ${reason}`);
+              if (detail) extraParts.push(`詳細: ${detail}`);
+              const extraText = extraParts.join(" / ");
+              const rawAt = bc?.submitted_at || st.submitted_at || "";
+              let startedAt = rawAt;
+              if (rawAt && typeof window.gbFormatStartedAtJst === "function") {
+                try { startedAt = window.gbFormatStartedAtJst(rawAt) || rawAt; } catch (_) {}
+              }
               const sum = document.createElement("div");
               sum.className = "gb-before-saved-summary";
               sum.style.cssText = "font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;";
-              sum.textContent = `対応区分: ${actionText}`;
+              const actionLine = document.createElement("div");
+              actionLine.textContent = extraText ? `対応区分: ${actionText}（${extraText}）` : `対応区分: ${actionText}`;
+              sum.appendChild(actionLine);
+              if (startedAt) {
+                const timeLine = document.createElement("div");
+                timeLine.style.cssText = "font-size:11px;color:#065f46;margin-top:2px;";
+                timeLine.textContent = `着手日時: ${startedAt}`;
+                sum.appendChild(timeLine);
+              }
               const titleEl = beforeCard.firstElementChild;
               if (titleEl && titleEl.nextSibling) {
                 beforeCard.insertBefore(sum, titleEl.nextSibling);

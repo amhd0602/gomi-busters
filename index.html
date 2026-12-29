@@ -1665,12 +1665,16 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
 </div>
                 ${(r.before_photo || r.cleanup_photos?.before)
                   ? `<img src="${r.before_photo || r.cleanup_photos?.before}" alt="清掃前" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />` : ``}
-                <div style="display:flex;justify-content:flex-end;margin-top:6px;">
-  <label class="btn ghost gb-before-shoot-btn" style="font-size:12px;padding:5px 10px;cursor:pointer;">
-    送信
-    <input type="file" accept="image/*" capture="environment" data-report-id="${r.id}" data-cleanup-kind="before" style="display:none;" />
-  </label>
-</div>
+                
+${(() => {
+  const hasBefore = Boolean(r.before_photo || r.cleanup_photos?.before);
+  return `<div style="display:flex;justify-content:flex-end;margin-top:6px;">
+    <label class="btn ghost gb-before-shoot-btn gb-before-send-label" aria-disabled="${!hasBefore}" data-requires-before-photo="1" style="font-size:12px;padding:5px 10px;${hasBefore ? 'cursor:pointer;' : 'opacity:0.45;pointer-events:none;cursor:not-allowed;'}">
+      送信
+      <input type="file" accept="image/*" capture="environment" data-report-id="${r.id}" data-cleanup-kind="before" style="display:none;" />
+    </label>
+  </div>`;
+})()}
               </div>
               <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
                 <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃後</div>
@@ -2197,12 +2201,16 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
 </div>
                       ${beforeSrc
                         ? `<img src="${esc(beforeSrc)}" alt="清掃前" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />` : ``}
-                      <div style="display:flex;justify-content:flex-end;margin-top:6px;">
-  <label class="btn ghost gb-before-shoot-btn" style="font-size:12px;padding:5px 10px;cursor:pointer;">
-    送信
-    <input type="file" accept="image/*" capture="environment" data-report-id="${esc(report.id)}" data-cleanup-kind="before" style="display:none;" />
-  </label>
-</div>
+                      
+${(() => {
+  const hasBefore = Boolean(beforeSrc);
+  return `<div style="display:flex;justify-content:flex-end;margin-top:6px;">
+    <label class="btn ghost gb-before-shoot-btn gb-before-send-label" aria-disabled="${!hasBefore}" data-requires-before-photo="1" style="font-size:12px;padding:5px 10px;${hasBefore ? 'cursor:pointer;' : 'opacity:0.45;pointer-events:none;cursor:not-allowed;'}">
+      送信
+      <input type="file" accept="image/*" capture="environment" data-report-id="${esc(report.id)}" data-cleanup-kind="before" style="display:none;" />
+    </label>
+  </div>`;
+})()}
                     </div>
                     <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
                       <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃後</div>
@@ -5740,6 +5748,18 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();
+</script>
+
+<script id="gb-before-photo-send-guard">
+/* gb-before-photo-send-guard */
+document.addEventListener("click", (e) => {
+  const lbl = e.target && e.target.closest && e.target.closest('label[data-requires-before-photo="1"]');
+  if (!lbl) return;
+  if (lbl.getAttribute("aria-disabled") === "true") {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
 </script>
 </body>
 </html>

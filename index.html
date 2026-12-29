@@ -1671,8 +1671,8 @@ ${(() => {
   return `<div style="display:flex;justify-content:flex-end;margin-top:6px;">
     <label class="btn ghost gb-before-shoot-btn gb-before-send-label" aria-disabled="${!hasBefore}" data-requires-before-photo="1" style="font-size:12px;padding:5px 10px;${hasBefore ? 'cursor:pointer;' : 'opacity:0.45;pointer-events:none;cursor:not-allowed;'}">
       送信
-      <input type="file" accept="image/*" capture="environment" data-report-id="${r.id}" data-cleanup-kind="before" style="display:none;" />
     </label>
+    <input type="file" accept="image/*" capture="environment" data-report-id="${r.id}" data-cleanup-kind="before" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" />
   </div>`;
 })()}
               </div>
@@ -2224,8 +2224,8 @@ ${(() => {
   return `<div style="display:flex;justify-content:flex-end;margin-top:6px;">
     <label class="btn ghost gb-before-shoot-btn gb-before-send-label" aria-disabled="${!hasBefore}" data-requires-before-photo="1" style="font-size:12px;padding:5px 10px;${hasBefore ? 'cursor:pointer;' : 'opacity:0.45;pointer-events:none;cursor:not-allowed;'}">
       送信
-      <input type="file" accept="image/*" capture="environment" data-report-id="${esc(report.id)}" data-cleanup-kind="before" style="display:none;" />
     </label>
+    <input type="file" accept="image/*" capture="environment" data-report-id="${esc(report.id)}" data-cleanup-kind="before" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" />
   </div>`;
 })()}
                     </div>

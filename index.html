@@ -1640,7 +1640,9 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                 ${(() => {
                   const bc = r.before_cleanup || null;
                   const st = r.before_status || {};
-                  const actionText = bc?.action || st.label || st.action || (r.before_submitted ? '送信済み' : '');
+                  const rawAction = bc?.action || st.label || st.action || '';
+                  const actionMap = { start: '着手', cancel: '見送り', other: 'その他' };
+                  const actionText = actionMap[rawAction] || rawAction || (r.before_submitted ? '送信済み' : '');
                   const extra = [bc?.cancel_reason ? `理由: ${bc.cancel_reason}` : '', bc?.other_detail ? `詳細: ${bc.other_detail}` : ''].filter(Boolean).join(' / ');
                   const startedAt = window.gbFormatStartedAtJst ? window.gbFormatStartedAtJst(bc?.submitted_at || st.submitted_at || '') : '';
                   if (!r.before_submitted && !bc) return '';
@@ -1844,7 +1846,31 @@ ${(() => {
             const data = await res.json();
             const list = Array.isArray(data) ? data : (Array.isArray(data?.reports) ? data.reports : null);
             if (!list) return false;
-            reports = list;
+            const prevMap = new Map(reports.map((r) => [r.id, r]));
+            reports = list.map((r) => {
+              const prev = prevMap.get(r.id) || {};
+              const bc = r.before_cleanup || prev.before_cleanup || null;
+              const beforePhoto = (bc && bc.image_url) || r.before_photo || prev.before_photo || r.cleanup_photos?.before || null;
+              const afterPhoto = (r.after_cleanup && r.after_cleanup.image_url) || r.after_photo || prev.after_photo || r.cleanup_photos?.after || null;
+              const beforeSubmitted = Boolean(
+                r.before_submitted ||
+                bc ||
+                (r.cleanup_submitted && r.cleanup_submitted.before)
+              );
+              return {
+                ...prev,
+                ...r,
+                before_cleanup: bc,
+                before_submitted: beforeSubmitted,
+                before_status: r.before_status || bc || prev.before_status || null,
+                before_photo: beforePhoto,
+                after_photo: afterPhoto,
+                cleanup_photos: {
+                  before: beforePhoto,
+                  after: afterPhoto,
+                },
+              };
+            });
             if (!reports.some((r) => r.id === selectedId)) {
               selectedId = reports[0]?.id || "";
             }

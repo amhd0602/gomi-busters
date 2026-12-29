@@ -1635,9 +1635,10 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
           <div class="gb-cleanup-photos" style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
             <div style="font-weight:600;font-size:13px;margin-bottom:8px;">清掃記録</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
+              <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;" data-before-submitted="${r.before_submitted ? '1' : '0'}">
                 <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃前</div>
-<div class="gb-before-status-wrap" style="margin-top:6px;margin-bottom:8px;display:flex !important;flex-direction:column;gap:6px;">
+                ${r.before_submitted ? `<div class="gb-before-saved-summary" style="font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;">対応区分: ${r.before_status?.label || r.before_status?.action || '送信済み'}</div>` : ``}
+<div class="gb-before-status-wrap" style="margin-top:6px;margin-bottom:8px;display:${r.before_submitted ? 'none' : 'flex'} !important;flex-direction:column;gap:6px;">
   <label style="font-size:11px;color:#475569;display:flex;flex-direction:column;gap:3px;">
     <span>対応区分</span>
     <select class="gb-before-action" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
@@ -1667,6 +1668,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                   ? `<img src="${r.before_photo || r.cleanup_photos?.before}" alt="清掃前" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />` : ``}
                 
 ${(() => {
+  if (r.before_submitted) return ``;
   const hasBefore = Boolean(r.before_photo || r.cleanup_photos?.before);
   return `<div style="display:flex;justify-content:flex-end;margin-top:6px;">
     <label class="btn ghost gb-before-shoot-btn gb-before-send-label" aria-disabled="${!hasBefore}" data-requires-before-photo="1" style="font-size:12px;padding:5px 10px;${hasBefore ? 'cursor:pointer;' : 'opacity:0.45;pointer-events:none;cursor:not-allowed;'}">
@@ -1787,6 +1789,18 @@ ${(() => {
             before: target.before_photo || target.cleanup_photos?.before || null,
             after: target.after_photo || target.cleanup_photos?.after || null,
           };
+          selectedId = target.id;
+          save();
+          render();
+        },
+        setCleanupSubmitted(id, kind, statusInfo) {
+          const target = reports.find((x) => x.id === id);
+          if (!target || (kind !== "before" && kind !== "after")) return;
+          if (kind === "before") {
+            target.before_submitted = true;
+            target.before_status = statusInfo || {};
+            target.cleanup_status_before = statusInfo || {};
+          }
           selectedId = target.id;
           save();
           render();
@@ -2188,9 +2202,10 @@ ${(() => {
                 <div class="gb-cleanup-photos" style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
                   <div style="font-weight:600;font-size:13px;margin-bottom:8px;">清掃記録</div>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                    <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
+                    <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;" data-before-submitted="${report.before_submitted ? '1' : '0'}">
                       <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃前</div>
-<div class="gb-before-status-wrap" style="margin-top:6px;margin-bottom:8px;display:flex !important;flex-direction:column;gap:6px;">
+                      ${report.before_submitted ? `<div class="gb-before-saved-summary" style="font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;">対応区分: ${esc(report.before_status?.label || report.before_status?.action || '送信済み')}</div>` : ``}
+<div class="gb-before-status-wrap" style="margin-top:6px;margin-bottom:8px;display:${report.before_submitted ? 'none' : 'flex'} !important;flex-direction:column;gap:6px;">
   <label style="font-size:11px;color:#475569;display:flex;flex-direction:column;gap:3px;">
     <span>対応区分</span>
     <select class="gb-before-action" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
@@ -2220,6 +2235,7 @@ ${(() => {
                         ? `<img src="${esc(beforeSrc)}" alt="清掃前" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />` : ``}
                       
 ${(() => {
+  if (report.before_submitted) return ``;
   const hasBefore = Boolean(beforeSrc);
   return `<div style="display:flex;justify-content:flex-end;margin-top:6px;">
     <label class="btn ghost gb-before-shoot-btn gb-before-send-label" aria-disabled="${!hasBefore}" data-requires-before-photo="1" style="font-size:12px;padding:5px 10px;${hasBefore ? 'cursor:pointer;' : 'opacity:0.45;pointer-events:none;cursor:not-allowed;'}">
@@ -2730,6 +2746,65 @@ ${(() => {
           console.warn("cleanup photo upload failed:", err);
         }
       });
+document.addEventListener("click", async (ev) => {
+  const lbl = ev.target && ev.target.closest && ev.target.closest(".gb-before-send-label");
+  if (!lbl || lbl.getAttribute("aria-disabled") === "true") return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  if (lbl.dataset.gbSending === "1") return;
+  const card = lbl.closest('div[style*="border:1px solid #cbd5e1"]');
+  const input = card && card.querySelector('input[type="file"][data-cleanup-kind="before"]');
+  const reportId = (input && input.dataset.reportId) || card?.closest("[data-report-id]")?.dataset.reportId || "";
+  const rep = (typeof ViewerApp !== "undefined" && ViewerApp.getReports)
+    ? ViewerApp.getReports().find((x) => String(x.id) === String(reportId))
+    : null;
+  const imgEl = card && (card.querySelector('img[alt="清掃前"]') || card.querySelector('img[alt="清掃前プレビュー"]'));
+  const photoSrc = (rep && (rep.before_photo || rep.cleanup_photos?.before)) || (imgEl && imgEl.src) || "";
+  if (!reportId || !photoSrc) return;
+  const actionSel = card.querySelector(".gb-before-action");
+  const cancelSel = card.querySelector(".gb-before-cancel-reason");
+  const otherInp = card.querySelector(".gb-before-other-input");
+  const action = actionSel ? actionSel.value : "start";
+  const actionLabel = actionSel && actionSel.selectedOptions && actionSel.selectedOptions[0]
+    ? actionSel.selectedOptions[0].textContent.trim()
+    : action;
+  const statusInfo = {
+    action,
+    label: actionLabel,
+    cancel_reason: cancelSel ? cancelSel.value : "",
+    other_detail: otherInp ? otherInp.value.trim() : "",
+  };
+  lbl.dataset.gbSending = "1";
+  const prevText = lbl.textContent;
+  lbl.textContent = "送信中...";
+  try {
+    if (window.GB_SAVE_URL) {
+      const blob = await (await fetch(photoSrc)).blob();
+      const fd = new FormData();
+      fd.append("report_id", reportId);
+      fd.append("kind", "before");
+      fd.append("action", action);
+      fd.append("cancel_reason", statusInfo.cancel_reason);
+      fd.append("other_detail", statusInfo.other_detail);
+      fd.append("image", blob, "cleanup_before.jpg");
+      const base = String(window.GB_SAVE_URL).replace(/\/$/, "");
+      const res = await fetch(`${base}/${encodeURIComponent(reportId)}/cleanup`, {
+        method: "POST",
+        body: fd,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    }
+    if (typeof ViewerApp !== "undefined" && ViewerApp.setCleanupSubmitted) {
+      ViewerApp.setCleanupSubmitted(reportId, "before", statusInfo);
+    }
+  } catch (err) {
+    console.warn("before cleanup submit failed:", err);
+    alert("送信に失敗しました。通信状況を確認してください。");
+    lbl.textContent = prevText;
+  } finally {
+    delete lbl.dataset.gbSending;
+  }
+}, true);
 /* gb-status-and-settings-js-start */
 (() => {
   const STATUS_CLASS_MAP = [

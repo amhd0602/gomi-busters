@@ -5838,5 +5838,101 @@ document.addEventListener("click", (e) => {
   }
 })();
 </script>
+
+<script id="gb-before-photo-preview">
+/* gb-before-photo-preview */
+(function() {
+  const PREVIEW_CLASS = "gb-before-preview-img";
+  const lastObjectUrls = new WeakMap();
+
+  function findCardByReportId(reportId) {
+    if (!reportId) return null;
+    const input = document.querySelector(
+      'input[type="file"][data-cleanup-kind="before"][data-report-id="' + CSS.escape(reportId) + '"]'
+    );
+    return input ? input.closest('div[style*="border:1px solid #cbd5e1"]') : null;
+  }
+
+  function findBeforeCard(el) {
+    if (!el) return null;
+    const cards = [...document.querySelectorAll('div[style*="border:1px solid #cbd5e1"]')];
+    return cards.find((c) => /清掃前/.test(c.textContent || "") && c.contains(el))
+      || el.closest('div[style*="border:1px solid #cbd5e1"]');
+  }
+
+  function syncSendState(card, hasPhoto) {
+    if (!card) return;
+    const lbl = card.querySelector('label[data-requires-before-photo="1"], .gb-before-send-label');
+    if (!lbl) return;
+    lbl.setAttribute("aria-disabled", String(!hasPhoto));
+    lbl.style.opacity = hasPhoto ? "" : "0.45";
+    lbl.style.pointerEvents = hasPhoto ? "" : "none";
+    lbl.style.cursor = hasPhoto ? "pointer" : "not-allowed";
+  }
+
+  function renderPreview(card, src, isObjectUrl) {
+    if (!card || !src) return;
+    const statusWrap = card.querySelector(".gb-before-status-wrap");
+    let img = card.querySelector("." + PREVIEW_CLASS);
+    if (!img) {
+      img = document.createElement("img");
+      img.className = PREVIEW_CLASS;
+      img.alt = "清掃前プレビュー";
+      img.style.cssText = "width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;";
+      if (statusWrap && statusWrap.nextSibling) {
+        card.insertBefore(img, statusWrap.nextSibling);
+      } else {
+        card.appendChild(img);
+      }
+    }
+    const prevUrl = lastObjectUrls.get(card);
+    if (prevUrl) {
+      URL.revokeObjectURL(prevUrl);
+      lastObjectUrls.delete(card);
+    }
+    if (isObjectUrl) {
+      lastObjectUrls.set(card, src);
+    }
+    img.src = src;
+    syncSendState(card, true);
+  }
+
+  document.addEventListener("change", (e) => {
+    const input = e.target;
+    if (!input || input.tagName !== "INPUT" || input.type !== "file") return;
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    const kind = input.getAttribute("data-cleanup-kind") || input.getAttribute("data-gb-cleanup-input");
+    let card = null;
+
+    if (kind === "before") {
+      card = findBeforeCard(input);
+    } else if (input.hasAttribute("capture") && !kind && input.dataset.gbBeforeReportId) {
+      card = findCardByReportId(input.dataset.gbBeforeReportId);
+    }
+    if (!card) return;
+
+    const objectUrl = URL.createObjectURL(file);
+    renderPreview(card, objectUrl, true);
+  }, true);
+
+  function syncExisting() {
+    document.querySelectorAll('div[style*="border:1px solid #cbd5e1"]').forEach((card) => {
+      if (!/清掃前/.test(card.textContent || "")) return;
+      if (card.querySelector("img")) syncSendState(card, true);
+    });
+  }
+
+  const mo = new MutationObserver(syncExisting);
+  mo.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", syncExisting);
+  } else {
+    syncExisting();
+  }
+})();
+</script>
+
 </body>
 </html>

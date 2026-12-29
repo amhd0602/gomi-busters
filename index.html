@@ -5883,17 +5883,63 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
     if (cardInput) { cardInput.value = ""; cardInput.click(); }
   });
 
+  document.addEventListener("click", function(e) {
+    const btn = e.target && e.target.closest && e.target.closest(".gb-after-shoot-btn");
+    if (!btn) return;
+    const card = btn.closest('div[style*="border:1px solid #cbd5e1"]');
+    const input = card && card.querySelector('input[type="file"][data-cleanup-kind="after"]');
+    const reportId = input?.dataset.reportId || "";
+
+    const mapCaptureInput = document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])');
+    if (mapCaptureInput) {
+      if (reportId) mapCaptureInput.dataset.gbAfterReportId = reportId;
+      mapCaptureInput.value = "";
+      mapCaptureInput.click();
+      return;
+    }
+
+    if (input) {
+      input.value = "";
+      input.click();
+    }
+  });
+
   // マップ側で撮影完了した画像を「清掃前」にも反映できるよう連携（重複発火防止）
   window.addEventListener("gb:capture-ready", async function(e) {
     const detail = e && e.detail;
     const file = detail && (detail.resizedBlob || detail.file);
     if (!file) return;
 
+    const afterCaptureInput = document.querySelector('input[type="file"][capture][data-gb-after-report-id]');
+    const afterReportId = afterCaptureInput?.dataset.gbAfterReportId || "";
+    if (afterReportId) {
+      delete afterCaptureInput.dataset.gbAfterReportId;
+      const afterInput = document.querySelector(
+        'input[type="file"][data-cleanup-kind="after"][data-report-id="' + afterReportId + '"]'
+      );
+      if (afterInput) {
+        try {
+          const blob = typeof resizeImageFile === "function"
+            ? await resizeImageFile(file, 1280, 0.82)
+            : file;
+          const dataUrl = await new Promise((resolve, reject) => {
+            const fr = new FileReader();
+            fr.onload = () => resolve(String(fr.result || ""));
+            fr.onerror = reject;
+            fr.readAsDataURL(blob);
+          });
+          if (window.ViewerApp && typeof window.ViewerApp.setCleanupPhoto === "function") {
+            window.ViewerApp.setCleanupPhoto(afterReportId, "after", dataUrl);
+          }
+        } catch (_) {}
+        return;
+      }
+    }
+
     const mapCaptureInput = document.querySelector('input[type="file"][capture][data-gb-before-report-id]');
     const reportId = mapCaptureInput?.dataset.gbBeforeReportId || "";
     if (!reportId) return;
     delete mapCaptureInput.dataset.gbBeforeReportId;
-
     const targetInput = document.querySelector(
       'input[type="file"][data-cleanup-kind="before"][data-report-id="' + reportId + '"]'
     );

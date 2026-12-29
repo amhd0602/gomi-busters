@@ -5886,21 +5886,24 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
   document.addEventListener("click", function(e) {
     const btn = e.target && e.target.closest && e.target.closest(".gb-after-shoot-btn");
     if (!btn) return;
-    const card = btn.closest('div[style*="border:1px solid #cbd5e1"]');
-    const input = card && card.querySelector('input[type="file"][data-cleanup-kind="after"]');
-    const reportId = input?.dataset.reportId || "";
+    const card = btn.closest('div[style*="border:1px solid #cbd5e1"]') || btn.closest('[data-report-id]') || document;
+    const reportId = btn.dataset.reportId || btn.getAttribute("data-report-id") || card.querySelector('[data-report-id]')?.dataset.reportId || "";
+    const afterInput =
+      card.querySelector('input[type="file"][data-cleanup-kind="after"]') ||
+      (reportId ? document.querySelector('input[type="file"][data-cleanup-kind="after"][data-report-id="' + CSS.escape(reportId) + '"]') : null);
+
+    if (afterInput) {
+      e.preventDefault();
+      afterInput.value = "";
+      afterInput.click();
+      return;
+    }
 
     const mapCaptureInput = document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])');
     if (mapCaptureInput) {
       if (reportId) mapCaptureInput.dataset.gbAfterReportId = reportId;
       mapCaptureInput.value = "";
       mapCaptureInput.click();
-      return;
-    }
-
-    if (input) {
-      input.value = "";
-      input.click();
     }
   });
 

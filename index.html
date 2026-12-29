@@ -1644,11 +1644,24 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                   const actionMap = { start: '着手', cancel: '見送り', other: 'その他' };
                   const actionText = actionMap[rawAction] || rawAction || (r.before_submitted ? '送信済み' : '');
                   const extra = [bc?.cancel_reason ? `理由: ${bc.cancel_reason}` : '', bc?.other_detail ? `詳細: ${bc.other_detail}` : ''].filter(Boolean).join(' / ');
-                  const startedAt = window.gbFormatStartedAtJst ? window.gbFormatStartedAtJst(bc?.submitted_at || st.submitted_at || '') : '';
-                  if (!r.before_submitted && !bc) return '';
+                  const escHtml = (v) => {
+                    try {
+                      if (typeof window.gbEscapeHtml === "function") return window.gbEscapeHtml(v);
+                    } catch (_) {}
+                    return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+                  };
+                  const fmtJst = (v) => {
+                    if (!v) return "";
+                    try {
+                      if (typeof window.gbFormatStartedAtJst === "function") return window.gbFormatStartedAtJst(v);
+                    } catch (_) {}
+                    return String(v);
+                  };
+                  const startedAt = fmtJst(bc?.submitted_at || st.submitted_at || "");
+                  if (!r.before_submitted && !bc) return "";
                   return `<div class="gb-before-saved-summary" style="font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;">
-                    <div>対応区分: ${window.gbEscapeHtml(actionText)}${extra ? `（${window.gbEscapeHtml(extra)}）` : ''}</div>
-                    ${startedAt ? `<div style="font-size:11px;color:#065f46;margin-top:2px;">着手日時: ${window.gbEscapeHtml(startedAt)}</div>` : ''}
+                    <div>対応区分: ${escHtml(actionText)}${extra ? `（${escHtml(extra)}）` : ""}</div>
+                    ${startedAt ? `<div style="font-size:11px;color:#065f46;margin-top:2px;">着手日時: ${escHtml(startedAt)}</div>` : ""}
                   </div>`;
                 })()}
 <div class="gb-before-status-wrap" style="margin-top:6px;margin-bottom:8px;display:${r.before_submitted ? 'none' : 'flex'} !important;flex-direction:column;gap:6px;">
@@ -1883,7 +1896,8 @@ ${(() => {
               if (current) syncReportDetailModal(current);
             }
             return true;
-          } catch (_) {
+          } catch (err) {
+            console.warn("[syncFromServer] failed:", err);
             return false;
           }
         }

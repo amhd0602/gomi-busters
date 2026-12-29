@@ -6134,5 +6134,25 @@ document.addEventListener("click", (e) => {
 })();
 </script>
 
+<script>
+/* gb-err-overlay-start */
+(() => {
+  const show = (msg) => {
+    try {
+      let el = document.getElementById("gb-err-overlay");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "gb-err-overlay";
+        el.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:100000;background:#450a0a;color:#fecaca;border:1px solid #f87171;border-radius:8px;padding:8px 10px;font-size:11px;line-height:1.4;word-break:break-all;max-height:35vh;overflow:auto;";
+        (document.body || document.documentElement).appendChild(el);
+      }
+      el.textContent = String(msg || "error");
+    } catch (_) {}
+  };
+  window.addEventListener("error", (e) => show(`ERR: ${e.message || ""} @${e.filename || ""}:${e.lineno || ""}`));
+  window.addEventListener("unhandledrejection", (e) => show(`REJ: ${e.reason?.message || e.reason || ""}`));
+})();
+/* gb-err-overlay-end */
+</script>
 </body>
 </html>

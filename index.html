@@ -2763,6 +2763,20 @@ ${(() => {
           });
         }
         backdrop.classList.toggle("is-open", Boolean(detailModalOpen && report));
+        try {
+          if (bodyEl && report) {
+            const hasSummary = Boolean(bodyEl.querySelector(".gb-before-saved-summary"));
+            const bc = report.before_cleanup || null;
+            let dbg = bodyEl.querySelector(".gb-before-debug");
+            if (!dbg) {
+              dbg = document.createElement("div");
+              dbg.className = "gb-before-debug";
+              dbg.style.cssText = "font-size:10px;color:#475569;background:#f1f5f9;border:1px dashed #94a3b8;padding:4px 6px;border-radius:4px;margin-top:8px;word-break:break-all;";
+              bodyEl.appendChild(dbg);
+            }
+            dbg.textContent = `dbg id=${report.id || ""} sub=${Boolean(report.before_submitted)} bc=${bc ? (bc.action || "obj") : "null"} img=${Boolean(bc?.image_url || report.before_photo)} sum=${hasSummary}`;
+          }
+        } catch (_) {}
       }
       function openReportDetail(id) {
         detailModalOpen = true;

@@ -2257,7 +2257,24 @@ ${(() => {
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                     <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;" data-before-submitted="${report.before_submitted ? '1' : '0'}">
                       <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃前</div>
-                      ${report.before_submitted ? `<div class="gb-before-saved-summary" style="font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;">対応区分: ${esc(report.before_status?.label || report.before_status?.action || '送信済み')}</div>` : ``}
+                      ${(() => {
+                        const bc = report.before_cleanup || null;
+                        const st = report.before_status || {};
+                        if (!report.before_submitted && !bc) return ``;
+                        const rawAction = bc?.action || st.label || st.action || '';
+                        const actionMap = { start: '着手', cancel: '見送り', other: 'その他' };
+                        const actionText = actionMap[rawAction] || rawAction || '送信済み';
+                        const extra = [
+                          bc?.cancel_reason ? `理由: ${bc.cancel_reason}` : '',
+                          bc?.other_detail ? `詳細: ${bc.other_detail}` : '',
+                        ].filter(Boolean).join(' / ');
+                        const rawAt = bc?.submitted_at || st.submitted_at || '';
+                        const startedAt = window.gbFormatStartedAtJst ? window.gbFormatStartedAtJst(rawAt) : rawAt;
+                        return `<div class="gb-before-saved-summary" style="font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;">
+                          <div>対応区分: ${esc(actionText)}${extra ? `（${esc(extra)}）` : ''}</div>
+                          ${startedAt ? `<div style="font-size:11px;color:#065f46;margin-top:2px;">着手日時: ${esc(startedAt)}</div>` : ''}
+                        </div>`;
+                      })()}
 <div class="gb-before-status-wrap" style="margin-top:6px;margin-bottom:8px;display:${report.before_submitted ? 'none' : 'flex'} !important;flex-direction:column;gap:6px;">
   <label style="font-size:11px;color:#475569;display:flex;flex-direction:column;gap:3px;">
     <span>対応区分</span>

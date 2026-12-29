@@ -1660,7 +1660,7 @@ body.gb-mode-confirm .gb-viewer .layout > aside#detail {
                   const startedAt = fmtJst(bc?.submitted_at || st.submitted_at || "");
                   if (!r.before_submitted && !bc) return "";
                   return `<div class="gb-before-saved-summary" style="font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;">
-                    <div>対応区分: ${escHtml(actionText)}${extra ? `（${escHtml(extra)}）` : ""}</div>
+                    <div>ステータス: ${escHtml(actionText)}${extra ? `（${escHtml(extra)}）` : ""}</div>
                     ${startedAt ? `<div style="font-size:11px;color:#065f46;margin-top:2px;">着手日時: ${escHtml(startedAt)}</div>` : ""}
                   </div>`;
                 })()}
@@ -2291,7 +2291,7 @@ ${(() => {
                         const rawAt = bc?.submitted_at || st.submitted_at || '';
                         const startedAt = window.gbFormatStartedAtJst ? window.gbFormatStartedAtJst(rawAt) : rawAt;
                         return `<div class="gb-before-saved-summary" style="font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;">
-                          <div>対応区分: ${esc(actionText)}${extra ? `（${esc(extra)}）` : ''}</div>
+                          <div>ステータス: ${esc(actionText)}${extra ? `（${esc(extra)}）` : ''}</div>
                           ${startedAt ? `<div style="font-size:11px;color:#065f46;margin-top:2px;">着手日時: ${esc(startedAt)}</div>` : ''}
                         </div>`;
                       })()}
@@ -2792,7 +2792,7 @@ ${(() => {
               sum.className = "gb-before-saved-summary";
               sum.style.cssText = "font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;";
               const actionLine = document.createElement("div");
-              actionLine.textContent = extraText ? `対応区分: ${actionText}（${extraText}）` : `対応区分: ${actionText}`;
+              actionLine.textContent = extraText ? `ステータス: ${actionText}（${extraText}）` : `ステータス: ${actionText}`;
               sum.appendChild(actionLine);
               if (startedAt) {
                 const timeLine = document.createElement("div");

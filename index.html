@@ -2931,8 +2931,8 @@ ${(() => {
             const afterBox = afterCard;
             if (afterBox && !hasAfterSummary) {
               const rawAction = ac?.status || ac?.action || ac?.label || rep?.after_status_label || "";
-              const actionMap = { done: "完了", resolved: "完了", partial: "一部対応", other: "その他" };
-              const actionText = actionMap[rawAction] || rawAction || "送信済み";
+              const actionMap = { done: "完了", resolved: "完了", completed: "完了", submitted: "完了", sent: "完了", partial: "一部対応", other: "その他" };
+              const actionText = (rawAction === "送信済み" ? "完了" : (actionMap[rawAction] || rawAction || "完了"));
               const extra = ac?.other_detail ? `（詳細: ${ac.other_detail}）` : "";
               const rawAt = ac?.submitted_at || ac?.updated_at || rep?.after_submitted_at || "";
               let doneAt = "";

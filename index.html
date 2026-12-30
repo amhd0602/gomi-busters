@@ -1923,6 +1923,13 @@ ${(() => {
                 (r.cleanup_submitted && r.cleanup_submitted.before) ||
                 (prev.cleanup_submitted && prev.cleanup_submitted.before)
               );
+              const ac = r.after_cleanup || prev.after_cleanup || null;
+              const afterSubmitted = Boolean(
+                r.after_submitted ||
+                prev.after_submitted ||
+                (r.cleanup_submitted && r.cleanup_submitted.after) ||
+                (prev.cleanup_submitted && prev.cleanup_submitted.after)
+              );
               return {
                 ...prev,
                 ...r,
@@ -1930,6 +1937,9 @@ ${(() => {
                 before_submitted: beforeSubmitted,
                 before_status: r.before_status || bc || prev.before_status || null,
                 before_photo: beforePhoto,
+                after_cleanup: ac,
+                after_submitted: afterSubmitted,
+                after_status: r.after_status || ac || prev.after_status || null,
                 after_photo: afterPhoto,
                 cleanup_photos: {
                   before: beforePhoto,

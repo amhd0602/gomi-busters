@@ -1727,7 +1727,7 @@ ${(() => {
                     return String(v);
                   };
                   const doneAt = fmtJst(ac?.submitted_at || st.submitted_at || "");
-                  if (!r.after_submitted && !ac) return "";
+                  if (!r.after_submitted && !ac && !r.after_photo && !r.cleanup_photos?.after) return "";
                   return `<div class="gb-after-saved-summary" style="font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;">
                     <div>ステータス: ${escHtml(actionText)}${extra ? `（${escHtml(extra)}）` : ""}</div>
                     ${doneAt ? `<div style="font-size:11px;color:#065f46;margin-top:2px;">完了日時: ${escHtml(doneAt)}</div>` : ""}
@@ -6054,11 +6054,18 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
         return;
       }
 
-      if (typeof syncReportDetailModal === "function") {
-        try { syncReportDetailModal(updated); } catch (_) {}
-      }
+      const resyncModal = () => {
+        if (typeof syncReportDetailModal !== "function") return;
+        const latest = (window.ViewerApp && typeof window.ViewerApp.getReports === "function")
+          ? window.ViewerApp.getReports().find((r) => String(r.id) === reportId) || updated
+          : updated;
+        try { syncReportDetailModal(latest); } catch (_) {}
+      };
+      resyncModal();
       setStatus("送信済み", false);
       alert("清掃後の報告を送信しました。");
+      resyncModal();
+      setTimeout(resyncModal, 120);
     } catch (err) {
       console.warn("after cleanup submit failed:", err);
       setStatus("エラー", true);

@@ -1711,7 +1711,7 @@ ${(() => {
                   const st = r.after_status || {};
                   const rawAction = ac?.status || ac?.action || st.status || st.action || "";
                   const actionMap = { done: "完了", resolved: "完了", partial: "一部対応", other: "その他" };
-                  const actionText = actionMap[rawAction] || rawAction || (r.after_submitted ? "送信済み" : "");
+                  const actionText = actionMap[rawAction] || rawAction || (r.after_submitted ? "完了" : "");
                   const extra = [ac?.other_detail ? `詳細: ${ac.other_detail}` : ""].filter(Boolean).join(" / ");
                   const escHtml = (v) => {
                     try {
@@ -2403,7 +2403,7 @@ ${(() => {
                         const st = report.after_status || {};
                         const rawAction = ac?.status || ac?.action || st.status || st.action || "";
                         const actionMap = { done: "完了", resolved: "完了", partial: "一部対応", other: "その他" };
-                        const actionText = actionMap[rawAction] || rawAction || (report.after_submitted ? "送信済み" : "");
+                        const actionText = actionMap[rawAction] || rawAction || (report.after_submitted ? "完了" : "");
                         const extra = [ac?.other_detail ? `詳細: ${ac.other_detail}` : ""].filter(Boolean).join(" / ");
                         const fmtJst = (v) => {
                           if (!v) return "";

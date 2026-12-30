@@ -1716,7 +1716,10 @@ ${(() => {
     </select>
   </label>
   <div class="gb-after-shoot-wrap" style="display:flex;">
-    <button type="button" class="ghost gb-after-shoot-btn" style="font-size:12px;padding:5px 10px;cursor:pointer;">写真を撮影</button>
+    <label class="btn ghost gb-after-shoot-btn" style="position:relative;overflow:hidden;font-size:12px;padding:5px 10px;cursor:pointer;">
+      写真を撮影
+      <input type="file" accept="image/*" capture="environment" data-report-id="${r.id}" data-cleanup-kind="after" style="position:absolute;inset:0;opacity:0;cursor:pointer;" />
+    </label>
   </div>
   <label class="gb-after-other-wrap" style="display:none;font-size:11px;color:#475569;flex-direction:column;gap:3px;">
     <span>詳細（その他）</span>
@@ -2371,7 +2374,10 @@ ${(() => {
     </select>
   </label>
   <div class="gb-after-shoot-wrap" style="display:flex;">
-    <button type="button" class="ghost gb-after-shoot-btn" style="font-size:12px;padding:5px 10px;cursor:pointer;">写真を撮影</button>
+    <label class="btn ghost gb-after-shoot-btn" style="position:relative;overflow:hidden;font-size:12px;padding:5px 10px;cursor:pointer;">
+      写真を撮影
+      <input type="file" accept="image/*" capture="environment" data-report-id="${esc(report.id)}" data-cleanup-kind="after" style="position:absolute;inset:0;opacity:0;cursor:pointer;" />
+    </label>
   </div>
   <label class="gb-after-other-wrap" style="display:none;font-size:11px;color:#475569;flex-direction:column;gap:3px;">
     <span>詳細（その他）</span>
@@ -5889,6 +5895,19 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
   document.addEventListener("click", function(e) {
     const btn = e.target && e.target.closest && e.target.closest(".gb-after-shoot-btn");
     if (!btn) return;
+    const directInput = btn.querySelector('input[type="file"][data-cleanup-kind="after"]');
+    if (directInput) {
+      const card = btn.closest('div[style*="border:1px solid #cbd5e1"]') || btn.closest('[data-report-id]') || document;
+      const reportId =
+        btn.dataset.reportId ||
+        btn.getAttribute("data-report-id") ||
+        directInput.dataset.reportId ||
+        card.querySelector('[data-report-id]')?.dataset.reportId ||
+        "";
+      if (reportId) directInput.dataset.reportId = reportId;
+      // iOS PWA のユーザージェスチャを維持するため、label 内の input はネイティブ起動に任せる
+      return;
+    }
     const card = btn.closest('div[style*="border:1px solid #cbd5e1"]') || btn.closest('[data-report-id]') || document;
     const reportId =
       btn.dataset.reportId ||
@@ -5896,15 +5915,6 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
       card.querySelector('input[type="file"][data-cleanup-kind="after"]')?.dataset.reportId ||
       card.querySelector('[data-report-id]')?.dataset.reportId ||
       "";
-    const afterInput =
-      card.querySelector('input[type="file"][data-cleanup-kind="after"]') ||
-      document.querySelector('input[type="file"][data-cleanup-kind="after"]');
-    if (afterInput) {
-      if (reportId) afterInput.dataset.reportId = reportId;
-      afterInput.value = "";
-      afterInput.click();
-      return;
-    }
     const mapCaptureInput =
       document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])') ||
       (typeof ensureCameraInput === "function" ? ensureCameraInput() : null);

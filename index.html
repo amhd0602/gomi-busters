@@ -2901,17 +2901,22 @@ ${(() => {
         try {
           const modalBody = document.getElementById("gb-detail-body");
           const rep = report || null;
-          const ac = rep && (rep.after_cleanup || rep.after_status || null);
+          const ac = rep && (rep.after_cleanup || rep.after_status || rep.cleanup_status_after || null);
           const isAfterDone = Boolean(rep && (rep.after_submitted || ac || rep.after_photo || rep.cleanup_photos?.after));
           if (modalBody && isAfterDone) {
-            const afterBox = modalBody.querySelector('[data-after-submitted]') ||
-              Array.from(modalBody.querySelectorAll('div')).find((d) => d.textContent && d.textContent.trim().startsWith('清掃後'));
-            if (afterBox && !afterBox.querySelector('.gb-after-saved-summary')) {
-              const rawAction = ac?.status || ac?.action || "";
+            const afterWrap = modalBody.querySelector(".gb-after-status-wrap");
+            const afterImg = modalBody.querySelector('img[alt="清掃後"]');
+            const afterBox =
+              modalBody.querySelector("[data-after-submitted]") ||
+              (afterWrap && afterWrap.parentElement) ||
+              (afterImg && afterImg.parentElement) ||
+              Array.from(modalBody.querySelectorAll("div")).find((d) => d.textContent && d.textContent.trim().startsWith("清掃後"));
+            if (afterBox && !afterBox.querySelector(".gb-after-saved-summary")) {
+              const rawAction = ac?.status || ac?.action || ac?.label || rep.after_status_label || "";
               const actionMap = { done: "完了", resolved: "完了", partial: "一部対応", other: "その他" };
               const actionText = actionMap[rawAction] || rawAction || "送信済み";
               const extra = ac?.other_detail ? `（詳細: ${ac.other_detail}）` : "";
-              const rawAt = ac?.submitted_at || rep.after_submitted_at || "";
+              const rawAt = ac?.submitted_at || ac?.updated_at || rep.after_submitted_at || "";
               let doneAt = "";
               if (rawAt) {
                 try {
@@ -2924,8 +2929,8 @@ ${(() => {
               summary.style.cssText = "font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;";
               summary.innerHTML = `<div>ステータス: ${escFn(actionText)}${escFn(extra)}</div>` +
                 (doneAt ? `<div style="font-size:11px;color:#065f46;margin-top:2px;">完了日時: ${escFn(doneAt)}</div>` : "");
-              const wrap = afterBox.querySelector(".gb-after-status-wrap");
-              if (wrap) wrap.before(summary);
+              if (afterWrap && afterWrap.parentElement === afterBox) afterWrap.before(summary);
+              else if (afterImg && afterImg.parentElement === afterBox) afterImg.before(summary);
               else afterBox.appendChild(summary);
             }
             modalBody.querySelectorAll(".gb-after-status-wrap").forEach((w) => {

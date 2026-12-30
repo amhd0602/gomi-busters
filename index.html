@@ -5896,23 +5896,23 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
       card.querySelector('input[type="file"][data-cleanup-kind="after"]')?.dataset.reportId ||
       card.querySelector('[data-report-id]')?.dataset.reportId ||
       "";
-    const mapCaptureInput =
-      document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])') ||
-      (typeof ensureCameraInput === "function" ? ensureCameraInput() : null);
+    const afterInput =
+      card.querySelector('input[type="file"][data-cleanup-kind="after"]') ||
+      document.querySelector('input[type="file"][data-cleanup-kind="after"]');
+    const qInput = document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])');
+    const hasEns = typeof ensureCameraInput === "function";
+    alert("AFTER_DBG id=" + reportId + " q=" + Boolean(qInput) + " ens=" + hasEns + " inp=" + Boolean(afterInput));
+    if (afterInput) {
+      afterInput.value = "";
+      afterInput.click();
+      return;
+    }
+    const mapCaptureInput = qInput || (hasEns ? ensureCameraInput() : null);
     if (mapCaptureInput) {
       e.preventDefault();
       if (reportId) mapCaptureInput.dataset.gbAfterReportId = reportId;
       mapCaptureInput.value = "";
       mapCaptureInput.click();
-      return;
-    }
-    const afterInput =
-      card.querySelector('input[type="file"][data-cleanup-kind="after"]') ||
-      document.querySelector('input[type="file"][data-cleanup-kind="after"]');
-    if (afterInput) {
-      e.preventDefault();
-      afterInput.value = "";
-      afterInput.click();
     }
   });
 

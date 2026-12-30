@@ -2898,6 +2898,42 @@ ${(() => {
             }
           }
         } catch (_) {}
+        try {
+          const modalBody = document.getElementById("gb-detail-body");
+          const rep = report || null;
+          const ac = rep && (rep.after_cleanup || rep.after_status || null);
+          const isAfterDone = Boolean(rep && (rep.after_submitted || ac || rep.after_photo || rep.cleanup_photos?.after));
+          if (modalBody && isAfterDone) {
+            const afterBox = modalBody.querySelector('[data-after-submitted]') ||
+              Array.from(modalBody.querySelectorAll('div')).find((d) => d.textContent && d.textContent.trim().startsWith('清掃後'));
+            if (afterBox && !afterBox.querySelector('.gb-after-saved-summary')) {
+              const rawAction = ac?.status || ac?.action || "";
+              const actionMap = { done: "完了", resolved: "完了", partial: "一部対応", other: "その他" };
+              const actionText = actionMap[rawAction] || rawAction || "送信済み";
+              const extra = ac?.other_detail ? `（詳細: ${ac.other_detail}）` : "";
+              const rawAt = ac?.submitted_at || rep.after_submitted_at || "";
+              let doneAt = "";
+              if (rawAt) {
+                try {
+                  doneAt = typeof window.gbFormatStartedAtJst === "function" ? window.gbFormatStartedAtJst(rawAt) : String(rawAt);
+                } catch (_) { doneAt = String(rawAt); }
+              }
+              const escFn = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+              const summary = document.createElement("div");
+              summary.className = "gb-after-saved-summary";
+              summary.style.cssText = "font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;";
+              summary.innerHTML = `<div>ステータス: ${escFn(actionText)}${escFn(extra)}</div>` +
+                (doneAt ? `<div style="font-size:11px;color:#065f46;margin-top:2px;">完了日時: ${escFn(doneAt)}</div>` : "");
+              const wrap = afterBox.querySelector(".gb-after-status-wrap");
+              if (wrap) wrap.before(summary);
+              else afterBox.appendChild(summary);
+            }
+            modalBody.querySelectorAll(".gb-after-status-wrap").forEach((w) => {
+              if (rep.after_submitted) w.style.setProperty("display", "none", "important");
+            });
+          }
+        } catch (_) {}
+
       }
       function openReportDetail(id) {
         detailModalOpen = true;

@@ -6033,6 +6033,9 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
         return;
       }
 
+      if (typeof syncReportDetailModal === "function") {
+        try { syncReportDetailModal(updated); } catch (_) {}
+      }
       setStatus("送信済み", false);
       alert("清掃後の報告を送信しました。");
     } catch (err) {

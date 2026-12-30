@@ -6013,7 +6013,7 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
       return;
     }
 
-    const statusSelect = card.querySelector?.(".gb-after-status-select") || modal?.querySelector(".gb-after-status-select");
+    const statusSelect = card.querySelector?.(".gb-after-action") || card.querySelector?.(".gb-after-status-select") || modal?.querySelector(".gb-after-action") || modal?.querySelector(".gb-after-status-select");
     const otherInput = card.querySelector?.(".gb-after-other-input") || modal?.querySelector(".gb-after-other-input");
     const statusValue = statusSelect ? statusSelect.value : "done";
     const otherDetail = otherInput ? otherInput.value.trim() : "";

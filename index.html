@@ -5866,6 +5866,7 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
 
     // マップ側カメラの capture input / トリガを優先して同じ撮影フローへ流す
     const mapCaptureInput = document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])');
+    if (!mapCaptureInput) { alert("DEBUG: mapCaptureInput is null / id=" + reportId); }
     if (mapCaptureInput) {
       mapCaptureInput.dataset.gbBeforeReportId = reportId;
       mapCaptureInput.click();

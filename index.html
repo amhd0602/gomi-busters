@@ -2906,12 +2906,24 @@ ${(() => {
           if (modalBody && isAfterDone) {
             const afterWrap = modalBody.querySelector(".gb-after-status-wrap");
             const afterImg = modalBody.querySelector('img[alt="清掃後"]');
-            const afterBox =
-              modalBody.querySelector("[data-after-submitted]") ||
+            const afterSendBtn = modalBody.querySelector(".gb-after-send-btn");
+            const afterCard =
+              (afterWrap && afterWrap.closest('[data-after-submitted], [style*="border"]')) ||
+              (afterImg && afterImg.closest('[data-after-submitted], [style*="border"]')) ||
+              (afterSendBtn && afterSendBtn.closest('[data-after-submitted], [style*="border"]')) ||
               (afterWrap && afterWrap.parentElement) ||
               (afterImg && afterImg.parentElement) ||
-              Array.from(modalBody.querySelectorAll("div")).find((d) => d.textContent && d.textContent.trim().startsWith("清掃後"));
-            if (afterBox && !afterBox.querySelector(".gb-after-saved-summary")) {
+              null;
+            const hasAfterSummary = Boolean(
+              afterCard &&
+              (
+                afterCard.querySelector(".gb-after-saved-summary[data-after-summary='1']") ||
+                (afterWrap && afterWrap.previousElementSibling?.classList?.contains("gb-after-saved-summary")) ||
+                (afterImg && afterImg.previousElementSibling?.classList?.contains("gb-after-saved-summary"))
+              )
+            );
+            const afterBox = afterCard;
+            if (afterBox && !hasAfterSummary) {
               const rawAction = ac?.status || ac?.action || ac?.label || rep.after_status_label || "";
               const actionMap = { done: "完了", resolved: "完了", partial: "一部対応", other: "その他" };
               const actionText = actionMap[rawAction] || rawAction || "送信済み";
@@ -2926,6 +2938,7 @@ ${(() => {
               const escFn = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
               const summary = document.createElement("div");
               summary.className = "gb-after-saved-summary";
+              summary.setAttribute("data-after-summary", "1");
               summary.style.cssText = "font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;";
               summary.innerHTML = `<div>ステータス: ${escFn(actionText)}${escFn(extra)}</div>` +
                 (doneAt ? `<div style="font-size:11px;color:#065f46;margin-top:2px;">完了日時: ${escFn(doneAt)}</div>` : "");

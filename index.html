@@ -5899,15 +5899,15 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
     const afterInput =
       card.querySelector('input[type="file"][data-cleanup-kind="after"]') ||
       document.querySelector('input[type="file"][data-cleanup-kind="after"]');
-    const qInput = document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])');
-    const hasEns = typeof ensureCameraInput === "function";
-    alert("AFTER_DBG id=" + reportId + " q=" + Boolean(qInput) + " ens=" + hasEns + " inp=" + Boolean(afterInput));
     if (afterInput) {
+      if (reportId) afterInput.dataset.reportId = reportId;
       afterInput.value = "";
       afterInput.click();
       return;
     }
-    const mapCaptureInput = qInput || (hasEns ? ensureCameraInput() : null);
+    const mapCaptureInput =
+      document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])') ||
+      (typeof ensureCameraInput === "function" ? ensureCameraInput() : null);
     if (mapCaptureInput) {
       e.preventDefault();
       if (reportId) mapCaptureInput.dataset.gbAfterReportId = reportId;

@@ -1729,10 +1729,7 @@ ${(() => {
                 ${(r.after_photo || r.cleanup_photos?.after)
                   ? `<img src="${r.after_photo || r.cleanup_photos?.after}" alt="清掃後" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />` : ``}
                 <div style="display:flex;justify-content:flex-end;margin-top:6px;">
-  <label class="btn ghost gb-before-shoot-btn gb-after-send-label" data-requires-after-photo="1" style="font-size:12px;padding:5px 10px;cursor:pointer;">
-    送信
-    <input type="file" accept="image/*" capture="environment" data-report-id="${r.id}" data-cleanup-kind="after" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" />
-  </label>
+  <button type="button" class="btn gb-after-send-btn" data-report-id="${r.id}" data-requires-after-photo="1" style="font-size:12px;padding:5px 10px;cursor:pointer;">送信</button>
 </div>
               </div>
             </div>
@@ -2387,10 +2384,7 @@ ${(() => {
                       ${afterSrc
                         ? `<img src="${esc(afterSrc)}" alt="清掃後" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />` : ``}
                       <div style="display:flex;justify-content:flex-end;margin-top:6px;">
-  <label class="btn ghost gb-before-shoot-btn gb-after-send-label" data-requires-after-photo="1" style="font-size:12px;padding:5px 10px;cursor:pointer;">
-    送信
-    <input type="file" accept="image/*" capture="environment" data-report-id="${esc(report.id)}" data-cleanup-kind="after" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" />
-  </label>
+  <button type="button" class="btn gb-after-send-btn" data-report-id="${esc(report.id)}" data-requires-after-photo="1" style="font-size:12px;padding:5px 10px;cursor:pointer;">送信</button>
 </div>
                     </div>
                   </div>
@@ -5923,6 +5917,54 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
       if (reportId) mapCaptureInput.dataset.gbAfterReportId = reportId;
       mapCaptureInput.value = "";
       mapCaptureInput.click();
+    }
+  });
+
+  document.addEventListener("click", async function(e) {
+    const btn = e.target && e.target.closest && e.target.closest(".gb-after-send-btn");
+    if (!btn || btn.dataset.gbSending === "1") return;
+    e.preventDefault();
+    const card = btn.closest('div[style*="border:1px solid #cbd5e1"]') || btn.closest('[data-report-id]') || document;
+    const reportId =
+      btn.dataset.reportId ||
+      btn.getAttribute("data-report-id") ||
+      card.querySelector('[data-report-id]')?.dataset.reportId ||
+      "";
+    if (!reportId) return;
+
+    const imgSrc = card.querySelector('img[alt="清掃後"]')?.getAttribute("src") || "";
+    if (btn.dataset.requiresAfterPhoto === "1" && !imgSrc) {
+      alert("先に「写真を撮影」で清掃後の写真を撮影してください。");
+      return;
+    }
+
+    const statusSelect = card.querySelector(".gb-after-status-select");
+    const otherInput = card.querySelector(".gb-after-other-input");
+    const statusValue = statusSelect ? statusSelect.value : "done";
+    const otherDetail = otherInput ? otherInput.value.trim() : "";
+
+    const prevText = btn.textContent;
+    btn.dataset.gbSending = "1";
+    btn.disabled = true;
+    btn.textContent = "送信中...";
+
+    try {
+      const statusInfo = {
+        status: statusValue,
+        other_detail: otherDetail,
+        submitted_at: new Date().toISOString(),
+        image_url: imgSrc || null,
+      };
+      if (typeof ViewerApp !== "undefined" && ViewerApp.setCleanupSubmitted) {
+        ViewerApp.setCleanupSubmitted(reportId, "after", statusInfo);
+      }
+    } catch (err) {
+      console.warn("after cleanup submit failed:", err);
+      alert("送信に失敗しました。通信状況を確認してください。");
+    } finally {
+      btn.textContent = prevText;
+      btn.disabled = false;
+      delete btn.dataset.gbSending;
     }
   });
 

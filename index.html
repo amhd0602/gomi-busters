@@ -5928,27 +5928,45 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
 
     const card = btn.closest('div[style*="border:1px solid #cbd5e1"]') || btn.closest('[data-report-id]') || document;
     const modal = document.getElementById("gb-detail-modal");
+    let statusEl = card.querySelector ? card.querySelector(".gb-after-send-status") : null;
+    if (!statusEl && btn.parentElement) {
+      statusEl = document.createElement("span");
+      statusEl.className = "gb-after-send-status";
+      statusEl.style.cssText = "font-size:11px;color:#475569;margin-right:8px;align-self:center;";
+      btn.parentElement.insertBefore(statusEl, btn);
+    }
+    const setStatus = (msg, isErr) => {
+      if (statusEl) {
+        statusEl.textContent = msg;
+        statusEl.style.color = isErr ? "#dc2626" : "#0f766e";
+      }
+    };
+
+    setStatus("処理中...", false);
+
     const reportId = String(
       btn.dataset.reportId ||
       btn.getAttribute("data-report-id") ||
-      card.querySelector('[data-report-id]')?.dataset.reportId ||
+      card.querySelector?.('[data-report-id]')?.dataset?.reportId ||
       modal?.dataset?.reportId ||
       ""
     ).trim();
     if (!reportId) {
+      setStatus("ID未取得", true);
       alert("報告IDを取得できませんでした。");
       return;
     }
 
-    const imgEl = card.querySelector('img[alt="清掃後"]') || modal?.querySelector('img[alt="清掃後"]');
+    const imgEl = card.querySelector?.('img[alt="清掃後"]') || modal?.querySelector('img[alt="清掃後"]');
     const imgSrc = imgEl ? (imgEl.getAttribute("src") || "") : "";
     if (btn.dataset.requiresAfterPhoto === "1" && !imgSrc) {
+      setStatus("未撮影", true);
       alert("先に「写真を撮影」で清掃後の写真を撮影してください。");
       return;
     }
 
-    const statusSelect = card.querySelector(".gb-after-status-select") || modal?.querySelector(".gb-after-status-select");
-    const otherInput = card.querySelector(".gb-after-other-input") || modal?.querySelector(".gb-after-other-input");
+    const statusSelect = card.querySelector?.(".gb-after-status-select") || modal?.querySelector(".gb-after-status-select");
+    const otherInput = card.querySelector?.(".gb-after-other-input") || modal?.querySelector(".gb-after-other-input");
     const statusValue = statusSelect ? statusSelect.value : "done";
     const otherDetail = otherInput ? otherInput.value.trim() : "";
 
@@ -5958,9 +5976,12 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
     btn.textContent = "送信中...";
 
     try {
-      const list = (typeof ViewerApp !== "undefined" && ViewerApp.getReports) ? ViewerApp.getReports() : null;
+      const list = (window.ViewerApp && typeof window.ViewerApp.getReports === "function")
+        ? window.ViewerApp.getReports()
+        : null;
       const found = Array.isArray(list) ? list.find((r) => String(r.id) === reportId) : null;
       if (!found) {
+        setStatus("対象なし:" + reportId, true);
         alert("対象の報告データが見つかりませんでした（ID: " + reportId + "）。");
         return;
       }
@@ -5972,39 +5993,36 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
         image_url: imgSrc || null,
       };
 
-      if (typeof ViewerApp !== "undefined" && ViewerApp.setCleanupSubmitted) {
-        ViewerApp.setCleanupSubmitted(reportId, "after", statusInfo);
+      if (window.ViewerApp && typeof window.ViewerApp.setCleanupSubmitted === "function") {
+        window.ViewerApp.setCleanupSubmitted(reportId, "after", statusInfo);
       }
 
-      const updated = (typeof ViewerApp !== "undefined" && ViewerApp.getReports)
-        ? ViewerApp.getReports().find((r) => String(r.id) === reportId)
+      const updated = (window.ViewerApp && typeof window.ViewerApp.getReports === "function")
+        ? window.ViewerApp.getReports().find((r) => String(r.id) === reportId)
         : null;
       if (!updated || !updated.after_submitted) {
+        setStatus("反映失敗", true);
         alert("送信状態の反映に失敗しました。");
         return;
       }
 
-      // localStorage 容量超過などで画像が落ちた場合の検知
-      try {
-        const raw = localStorage.getItem("gomi_busters_reports_v1") || "";
-        if (imgSrc && imgSrc.startsWith("data:") && raw && !raw.includes(reportId)) {
-          console.warn("after submit: localStorage check mismatch");
-        }
-      } catch (_) {}
-
-      if (typeof closeReportDetail === "function") {
-        try { closeReportDetail(); } catch (_) {}
+      setStatus("送信済み", false);
+      const detailBackdrop = document.getElementById("gb-detail-modal");
+      if (detailBackdrop) {
+        detailBackdrop.classList.add("gb-detail-hidden");
+        detailBackdrop.style.display = "none";
       }
       alert("清掃後の報告を送信しました。");
     } catch (err) {
       console.warn("after cleanup submit failed:", err);
+      setStatus("エラー", true);
       alert("送信に失敗しました: " + (err && err.message ? err.message : "通信状況を確認してください。"));
     } finally {
       btn.textContent = prevText;
       btn.disabled = false;
       delete btn.dataset.gbSending;
     }
-  });
+  }, true);
 
   // マップ側で撮影完了した画像を「清掃前」にも反映できるよう連携（重複発火防止）
   window.addEventListener("gb:capture-ready", async function(e) {

@@ -1704,9 +1704,36 @@ ${(() => {
   </div>`;
 })()}
               </div>
-              <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;">
+              <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;" data-after-submitted="${r.after_submitted ? '1' : '0'}">
                 <div style="font-size:12px;font-weight:600;margin-bottom:6px;">清掃後</div>
-<div class="gb-after-status-wrap" style="margin-top:6px;margin-bottom:8px;display:flex !important;flex-direction:column;gap:6px;">
+                ${(() => {
+                  const ac = r.after_cleanup || null;
+                  const st = r.after_status || {};
+                  const rawAction = ac?.status || ac?.action || st.status || st.action || "";
+                  const actionMap = { done: "完了", resolved: "完了", partial: "一部対応", other: "その他" };
+                  const actionText = actionMap[rawAction] || rawAction || (r.after_submitted ? "送信済み" : "");
+                  const extra = [ac?.other_detail ? `詳細: ${ac.other_detail}` : ""].filter(Boolean).join(" / ");
+                  const escHtml = (v) => {
+                    try {
+                      if (typeof window.gbEscapeHtml === "function") return window.gbEscapeHtml(v);
+                    } catch (_) {}
+                    return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+                  };
+                  const fmtJst = (v) => {
+                    if (!v) return "";
+                    try {
+                      if (typeof window.gbFormatStartedAtJst === "function") return window.gbFormatStartedAtJst(v);
+                    } catch (_) {}
+                    return String(v);
+                  };
+                  const doneAt = fmtJst(ac?.submitted_at || st.submitted_at || "");
+                  if (!r.after_submitted && !ac) return "";
+                  return `<div class="gb-after-saved-summary" style="font-size:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;padding:6px 8px;border-radius:6px;margin-bottom:6px;line-height:1.45;">
+                    <div>ステータス: ${escHtml(actionText)}${extra ? `（${escHtml(extra)}）` : ""}</div>
+                    ${doneAt ? `<div style="font-size:11px;color:#065f46;margin-top:2px;">完了日時: ${escHtml(doneAt)}</div>` : ""}
+                  </div>`;
+                })()}
+<div class="gb-after-status-wrap" style="margin-top:6px;margin-bottom:8px;display:${r.after_submitted ? 'none' : 'flex'} !important;flex-direction:column;gap:6px;">
   <label style="font-size:11px;color:#475569;display:flex;flex-direction:column;gap:3px;">
     <span>対応区分</span>
     <select class="gb-after-action" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
@@ -1726,11 +1753,11 @@ ${(() => {
     <input type="text" class="gb-after-other-input" placeholder="理由や内容を入力" style="padding:5px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:12px;">
   </label>
 </div>
-                ${(r.after_photo || r.cleanup_photos?.after)
-                  ? `<img src="${r.after_photo || r.cleanup_photos?.after}" alt="清掃後" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />` : ``}
-                <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+                ${(r.after_cleanup?.image_url || r.after_photo || r.cleanup_photos?.after)
+                  ? `<img src="${r.after_cleanup?.image_url || r.after_photo || r.cleanup_photos?.after}" alt="清掃後" style="width:100%;border-radius:6px;display:block;margin-bottom:6px;;width:100%;max-height:220px;height:auto;object-fit:contain;background:#0f172a;border-radius:6px;display:block;margin-bottom:6px;" />` : ``}
+                ${r.after_submitted ? `` : `<div style="display:flex;justify-content:flex-end;margin-top:6px;">
   <button type="button" class="btn gb-after-send-btn" data-report-id="${r.id}" data-requires-after-photo="1" style="font-size:12px;padding:5px 10px;cursor:pointer;">送信</button>
-</div>
+</div>`}
               </div>
             </div>
           </div>

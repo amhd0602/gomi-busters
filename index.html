@@ -5865,10 +5865,12 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
     const reportId = card?.querySelector('input[type="file"][data-cleanup-kind="before"]')?.dataset.reportId || "";
 
     // マップ側カメラの capture input / トリガを優先して同じ撮影フローへ流す
-    const mapCaptureInput = document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])');
-    if (!mapCaptureInput) { alert("DEBUG: mapCaptureInput is null / id=" + reportId); }
+    const mapCaptureInput =
+      document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])') ||
+      (typeof ensureCameraInput === "function" ? ensureCameraInput() : null);
     if (mapCaptureInput) {
       mapCaptureInput.dataset.gbBeforeReportId = reportId;
+      mapCaptureInput.value = "";
       mapCaptureInput.click();
       return;
     }
@@ -5894,7 +5896,9 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
       card.querySelector('input[type="file"][data-cleanup-kind="after"]')?.dataset.reportId ||
       card.querySelector('[data-report-id]')?.dataset.reportId ||
       "";
-    const mapCaptureInput = document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])');
+    const mapCaptureInput =
+      document.querySelector('input[type="file"][capture]:not([data-cleanup-kind])') ||
+      (typeof ensureCameraInput === "function" ? ensureCameraInput() : null);
     if (mapCaptureInput) {
       e.preventDefault();
       if (reportId) mapCaptureInput.dataset.gbAfterReportId = reportId;

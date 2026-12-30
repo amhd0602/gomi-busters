@@ -6007,11 +6007,6 @@ body:has(.gb-cleanup-photos) .gb-cleanup-table {
       }
 
       setStatus("送信済み", false);
-      const detailBackdrop = document.getElementById("gb-detail-modal");
-      if (detailBackdrop) {
-        detailBackdrop.classList.add("gb-detail-hidden");
-        detailBackdrop.style.display = "none";
-      }
       alert("清掃後の報告を送信しました。");
     } catch (err) {
       console.warn("after cleanup submit failed:", err);

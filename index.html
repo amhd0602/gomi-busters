@@ -2902,7 +2902,13 @@ ${(() => {
           const modalBody = document.getElementById("gb-detail-body");
           const rep = report || null;
           const ac = rep && (rep.after_cleanup || rep.after_status || rep.cleanup_status_after || null);
-          const isAfterDone = Boolean(rep && (rep.after_submitted || ac || rep.after_photo || rep.cleanup_photos?.after));
+          const afterWrapCheck = modalBody?.querySelector(".gb-after-status-wrap");
+          const afterImgCheck = modalBody?.querySelector('img[alt="清掃後"]');
+          const wrapHidden = Boolean(afterWrapCheck && (afterWrapCheck.style.display === "none" || getComputedStyle(afterWrapCheck).display === "none"));
+          const isAfterDone = Boolean(
+            (rep && (rep.after_submitted || ac || rep.after_photo || rep.cleanup_photos?.after)) ||
+            (afterImgCheck && (wrapHidden || rep?.after_submitted))
+          );
           if (modalBody && isAfterDone) {
             const afterWrap = modalBody.querySelector(".gb-after-status-wrap");
             const afterImg = modalBody.querySelector('img[alt="清掃後"]');
@@ -2924,11 +2930,11 @@ ${(() => {
             );
             const afterBox = afterCard;
             if (afterBox && !hasAfterSummary) {
-              const rawAction = ac?.status || ac?.action || ac?.label || rep.after_status_label || "";
+              const rawAction = ac?.status || ac?.action || ac?.label || rep?.after_status_label || "";
               const actionMap = { done: "完了", resolved: "完了", partial: "一部対応", other: "その他" };
               const actionText = actionMap[rawAction] || rawAction || "送信済み";
               const extra = ac?.other_detail ? `（詳細: ${ac.other_detail}）` : "";
-              const rawAt = ac?.submitted_at || ac?.updated_at || rep.after_submitted_at || "";
+              const rawAt = ac?.submitted_at || ac?.updated_at || rep?.after_submitted_at || "";
               let doneAt = "";
               if (rawAt) {
                 try {
@@ -2947,7 +2953,7 @@ ${(() => {
               else afterBox.appendChild(summary);
             }
             modalBody.querySelectorAll(".gb-after-status-wrap").forEach((w) => {
-              if (rep.after_submitted) w.style.setProperty("display", "none", "important");
+              if (rep?.after_submitted) w.style.setProperty("display", "none", "important");
             });
           }
         } catch (_) {}
